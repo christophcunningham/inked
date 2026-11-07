@@ -10,17 +10,22 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Inked" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <link rel="apple-touch-icon" href="icon.png" />
-        <link rel="icon" href="favicon.ico" type="ico" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon" />
+        <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png" />
         <meta name="theme-color" content="#E8E6E3" />
         <title>Inked</title>
         <script>
             // Apply the saved colour theme before first paint so dark mode doesn't flash
             // light. Kept above the stylesheets: a script after one waits for it to load.
+            // Installed apps paint their title bar with theme-color, so match it too.
             try {
                 var savedTheme = localStorage.getItem("inked_color_theme");
                 if (savedTheme && savedTheme !== "light")
                     document.documentElement.setAttribute("data-color-theme", savedTheme);
+                var barColor = { dark: "#2b2828", warm: "#f3cbb0" }[savedTheme];
+                if (barColor)
+                    document.querySelector('meta[name="theme-color"]').setAttribute("content", barColor);
             } catch (e) {}
         </script>
         <link rel="manifest" href="manifest.json" />
@@ -94,6 +99,30 @@
                 box-sizing: border-box;
                 margin: 0;
                 padding: 0;
+            }
+
+            /* Scrollbars: thin and in the theme's colors, but hidden until you scroll or
+               move the pointer onto one, then they fade out again (startScrollbars()
+               adds and removes .sb-show). Hiding is done with color, so the scrollbar
+               keeps its space and text never shifts. A registered property lets the
+               color fade. Areas set to scrollbar-width: none stay hidden. */
+            @property --sb-thumb {
+                syntax: "<color>";
+                inherits: false;
+                initial-value: transparent;
+            }
+            :root {
+                --scroll-thumb: color-mix(in srgb, var(--ink-light) 75%, transparent);
+            }
+            * {
+                scrollbar-width: thin;
+                scrollbar-color: var(--sb-thumb) transparent;
+            }
+            .sb-show {
+                --sb-thumb: var(--scroll-thumb);
+            }
+            .sb-fade {
+                transition: --sb-thumb 400ms ease;
             }
 
             html,
@@ -4602,8 +4631,19 @@
                     localStorage.setItem(COLOR_THEME_KEY, val);
                 } catch {}
             }
+            // Title bar color (installed apps) and phone browser bar tint. Matches the
+            // page background; the Images tab is always dark.
+            const TITLE_BAR_COLORS = { light: "#e8e6e3", dark: "#2b2828", warm: "#f3cbb0" };
+            function syncTitleBarColor() {
+                const onImages = document.getElementById("images-view")?.classList.contains("active");
+                const theme = document.documentElement.getAttribute("data-color-theme") || "light";
+                const color = onImages ? "#2b2828" : TITLE_BAR_COLORS[theme] || TITLE_BAR_COLORS.light;
+                document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+            }
+
             function applyColorTheme(theme) {
                 document.documentElement.setAttribute("data-color-theme", theme === "light" ? "" : theme);
+                syncTitleBarColor();
                 ["light", "dark", "warm"].forEach((t) => {
                     const tile = document.getElementById("color-tile-" + t);
                     if (!tile) return;
@@ -4621,6 +4661,90 @@
             }
             // Apply on load
             applyColorTheme(loadColorTheme());
+
+            // ── Auto-hiding scrollbars ────────────────────────────────────────────────────
+            // Every scrollbar is transparent until its area is scrolled, or the mouse
+            // moves onto it (so it can still be grabbed), then it fades out about a
+            // second later. The look lives in the CSS (.sb-show); this only toggles it.
+            (function startScrollbars() {
+                const HIDE_AFTER_MS = 1000;
+                const EDGE_PX = 16; // how close to a scrollbar's edge the mouse must be
+                const timers = new WeakMap();
+                let hovered = null;
+
+                function show(el) {
+                    el.classList.add("sb-fade", "sb-show");
+                    clearTimeout(timers.get(el));
+                    timers.delete(el);
+                }
+                function hideSoon(el) {
+                    clearTimeout(timers.get(el));
+                    timers.set(
+                        el,
+                        setTimeout(() => {
+                            timers.delete(el);
+                            if (el !== hovered) el.classList.remove("sb-show");
+                        }, HIDE_AFTER_MS),
+                    );
+                }
+                function canScroll(el, axis) {
+                    const style = getComputedStyle(el);
+                    const overflow = axis === "y" ? style.overflowY : style.overflowX;
+                    const isRoot = el === document.documentElement;
+                    if (!isRoot && overflow !== "auto" && overflow !== "scroll") return false;
+                    return axis === "y"
+                        ? el.scrollHeight > el.clientHeight + 1
+                        : el.scrollWidth > el.clientWidth + 1;
+                }
+                // The scrollable box whose scrollbar the mouse is on (or right next to).
+                function scrollbarUnder(target, x, y) {
+                    for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
+                        const isRoot = el === document.documentElement;
+                        const r = isRoot
+                            ? { right: window.innerWidth, bottom: window.innerHeight }
+                            : el.getBoundingClientRect();
+                        if (x >= r.right - EDGE_PX && x <= r.right && canScroll(el, "y")) return el;
+                        if (y >= r.bottom - EDGE_PX && y <= r.bottom && canScroll(el, "x")) return el;
+                    }
+                    return null;
+                }
+
+                document.addEventListener(
+                    "scroll",
+                    (e) => {
+                        const el = e.target === document ? document.documentElement : e.target;
+                        if (!(el instanceof Element)) return;
+                        show(el);
+                        hideSoon(el);
+                    },
+                    { capture: true, passive: true },
+                );
+
+                let frame = 0;
+                let last = null;
+                function check() {
+                    frame = 0;
+                    if (!last) return;
+                    const el = scrollbarUnder(last.target, last.clientX, last.clientY);
+                    if (el === hovered) return;
+                    if (hovered) hideSoon(hovered);
+                    hovered = el;
+                    if (el) show(el);
+                }
+                document.addEventListener(
+                    "pointermove",
+                    (e) => {
+                        if (e.pointerType !== "mouse") return;
+                        last = e;
+                        if (!frame) frame = requestAnimationFrame(check);
+                    },
+                    { passive: true },
+                );
+                document.documentElement.addEventListener("pointerleave", () => {
+                    if (hovered) hideSoon(hovered);
+                    hovered = null;
+                });
+            })();
 
             function loadThemeFilter() {
                 try {
@@ -5165,6 +5289,7 @@
                     header.classList.remove("dark");
                     header.classList.remove("hide");
                     document.getElementById("tab-bar").classList.remove("dark");
+                    syncTitleBarColor();
                     lastScrollY = 0;
                     buildSourceBar();
                     // Small delay so CSS transition settles before measuring
@@ -5178,6 +5303,7 @@
                     header.classList.add("dark");
                     header.classList.remove("hide");
                     document.getElementById("tab-bar").classList.add("dark");
+                    syncTitleBarColor();
                     lastScrollY = 0;
                     imagesView.scrollTop = 0;
                     buildSourceBar();

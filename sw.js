@@ -19,7 +19,14 @@ const NETWORK_TIMEOUT_MS = 4000;
 
 const SCOPE = new URL(self.registration.scope);
 const SHELL_URL = SCOPE.href;
-const SHELL_ASSETS = ["manifest.json", "icon.png", "favicon.ico"].map(
+const SHELL_ASSETS = [
+    "manifest.json",
+    "icon.png",
+    "icon-192.png",
+    "icon-maskable.png",
+    "apple-touch-icon.png",
+    "favicon.ico",
+].map(
     (p) => new URL(p, SCOPE).href,
 );
 
