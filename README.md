@@ -106,7 +106,7 @@ Browser (index.html)
 
 **`index.html`** — The entire front-end. Self-contained, no build step, no dependencies. Shows the 3-day localStorage cache immediately on open, then fetches all feeds in parallel and merges each one in as it arrives (deduplicated, sorted chronologically), rendering with lazy DOM loading (20 articles at a time as you scroll).
 
-**`sw.js`** — The service worker (not the Cloudflare Worker). It keeps the app, fonts, recently viewed images and the last Almanac data on the device. Served from this repo like `index.html`, so it deploys with a normal push.
+**`sw.js`** — The service worker (not the Cloudflare Worker). It keeps the app, fonts, recently viewed images and the last Almanac data on the device. Served from this repo like `index.html`, so it deploys with a normal push. When it finds a changed `index.html`, it shows the "new version of Inked is ready" banner only if the `<meta name="inked-version">` tag at the top of `index.html` has changed, so bump that tag with each release. A release that doesn't bump it still reaches everyone on their next open, just without the banner.
 
 **`manifest.json`** — Web app manifest, so Android/Chrome can install Inked as a standalone app.
 

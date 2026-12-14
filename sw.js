@@ -2,8 +2,8 @@
 //
 // Keeps what the app needs on the device so it opens instantly and works offline:
 //   • App shell (index.html, icons, manifest): served from the device straight away,
-//     then checked for a newer version in the background. If one is found the page
-//     is told, so it can offer a reload.
+//     then checked for a newer version in the background. If its inked-version
+//     meta tag has changed, the page is told, so it can offer a reload.
 //   • Fonts: kept after first use.
 //   • Images: the most recent MAX_IMAGES are kept so the Images tab works offline.
 //   • Almanac data (weather, sun, tides): network first, last saved copy when offline.
@@ -121,12 +121,23 @@ async function refreshShell(cache, cached) {
         ]);
         if (oldText === newText) return res;
         await cache.put(SHELL_URL, res.clone());
-        const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        clients.forEach((c) => c.postMessage({ type: "inked-updated" }));
+        // Only a new release gets the banner. Anything else that makes the page differ
+        // byte for byte (such as a script the host adds to some responses) just
+        // refreshes the saved copy quietly.
+        if (shellVersion(newText) !== shellVersion(oldText)) {
+            const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+            clients.forEach((c) => c.postMessage({ type: "inked-updated" }));
+        }
     } else {
         await cache.put(SHELL_URL, res.clone());
     }
     return res;
+}
+
+// The release a copy of the page belongs to, from its <meta name="inked-version">
+function shellVersion(html) {
+    const m = html.match(/<meta\s+name=["']inked-version["']\s+content=["']([^"']*)["']/i);
+    return m ? m[1] : null;
 }
 
 // ── Strategies ─────────────────────────────────────────────────────────────────
