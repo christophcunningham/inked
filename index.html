@@ -605,6 +605,10 @@
                 color: var(--ink-light);
             }
 
+            .article-archives {
+                display: flex;
+                gap: 8px;
+            }
             .article-archive {
                 display: inline-block;
                 margin-top: 8px;
@@ -3793,6 +3797,71 @@
                 "straitstimes",
             ]);
 
+            // ── Archive links ───────────────────────────────────────────────────────────
+            // Archives file a page under its exact address, so the tracking tags feeds add
+            // (?mod=rss, ?utm_source=…) make an archived story look missing. Every
+            // PAYWALLED outlet identifies stories by path alone, so the whole query goes.
+            function cleanArticleUrl(link) {
+                try {
+                    const u = new URL(link);
+                    if (!/^https?:$/.test(u.protocol)) return null;
+                    // A Bluesky post is not the article; see resolveBlueskyLinks
+                    if (u.hostname === "bsky.app") return null;
+                    u.search = "";
+                    u.hash = "";
+                    return u.href;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function archiveLinksHtml(a) {
+                if (!a.isPaywalled) return "";
+                const url = cleanArticleUrl(a.articleUrl || a.link);
+                if (!url) return "";
+                const btn = (href, label) =>
+                    `<a class="article-archive" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+                return `<div class="article-archives">${btn("https://archive.ph/newest/" + url, "Archive")}${btn("https://web.archive.org/web/2/" + url, "Wayback")}</div>`;
+            }
+
+            // Bluesky feeds link to the post, not the story. Ask Bluesky's public API for
+            // the story each post links to. On failure the archive buttons are left off
+            // and the next refresh tries again.
+            async function resolveBlueskyLinks(items) {
+                const byUri = new Map();
+                for (const a of items) {
+                    const m = a.link.match(/^https:\/\/bsky\.app\/profile\/([^/?#]+)\/post\/([^/?#]+)/);
+                    if (m) byUri.set(m[2], { a, uri: `at://${m[1]}/app.bsky.feed.post/${m[2]}` });
+                }
+                const all = [...byUri.values()];
+                const batches = [];
+                for (let i = 0; i < all.length; i += 25) batches.push(all.slice(i, i + 25)); // API limit
+                await Promise.all(
+                    batches.map(async (batch) => {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 4000);
+                        try {
+                            const qs = batch.map((b) => "uris=" + encodeURIComponent(b.uri)).join("&");
+                            const res = await fetch(
+                                "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?" + qs,
+                                { signal: controller.signal },
+                            );
+                            if (!res.ok) return;
+                            for (const post of (await res.json()).posts || []) {
+                                const hit = byUri.get(post.uri.split("/").pop());
+                                const embed = post.embed || {};
+                                const external = embed.external || (embed.media && embed.media.external);
+                                if (hit && external && external.uri) hit.a.articleUrl = external.uri;
+                            }
+                        } catch (e) {
+                        } finally {
+                            clearTimeout(timeoutId);
+                        }
+                    }),
+                );
+                return items;
+            }
+
             // Feeds that include full article text in RSS
             const FULL_TEXT_FEEDS = new Set([
                 "propublica",
@@ -3824,7 +3893,7 @@
                     if (data.status !== "ok") return [];
                     const now = Date.now();
                     const tenMonthsAgo = now - 300 * 24 * 60 * 60 * 1000;
-                    return (data.items || [])
+                    const items = (data.items || [])
                         .map((item) => {
                             // Validate date — reject anything unparseable rather than
                             // defaulting to now, which would falsely float stale items to the top
@@ -3911,6 +3980,7 @@
                             };
                         })
                         .filter((a) => a && a.title);
+                    return PAYWALLED.has(feed.id) ? await resolveBlueskyLinks(items) : items;
                 } catch {
                     return [];
                 }
@@ -4023,6 +4093,9 @@
                     if (!existingMap.has(a.id)) {
                         existingMap.set(a.id, a);
                         added.push(a);
+                    } else if (a.articleUrl && !existingMap.get(a.id).articleUrl) {
+                        existingMap.get(a.id).articleUrl = a.articleUrl;
+                        cacheDirty = true;
                     }
                 });
                 const firstPaint = !document.querySelector("#feed-list .article");
@@ -4990,7 +5063,7 @@
       <div class="article-headline">${esc(a.title)}${indicator}${flagDot}</div>
       <div class="article-meta">${meta}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
     </a>
-    ${a.isPaywalled ? `<a class="article-archive" href="https://archive.ph/newest/${encodeURIComponent(a.link)}" target="_blank" rel="noopener noreferrer">Archive</a>` : ""}
+    ${archiveLinksHtml(a)}
     ${a.hasFullText && a.fullText ? `<div class="article-body" style="display:none">${esc(a.fullText)}</div><button class="article-expand">Read</button>` : ""}
   `;
 
@@ -6205,6 +6278,7 @@
                     sourceName: article.sourceName,
                     title: article.title,
                     link: article.link,
+                    articleUrl: article.articleUrl || null,
                     pubDate:
                         article.pubDate instanceof Date
                             ? article.pubDate.getTime()

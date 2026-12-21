@@ -85,9 +85,9 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Hacker News | Tech & Science |
 | The Register | Tech & Science |
 
-Paywalled outlets show an **Archive** button linking to archive.ph. Outlets marked `••` support in-app full-text reading where RSS content is available.
+Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
 
-Some sources (AP News, ISW, WSJ, DiEM25, Kyiv Independent) are fetched via Bluesky RSS feeds due to direct feed blocks on Cloudflare Worker IPs. The Worker extracts the original article URL from the post body automatically.
+Some sources (AP News, ISW, WSJ, DiEM25, Kyiv Independent) are fetched via Bluesky RSS feeds due to direct feed blocks on Cloudflare Worker IPs. Their headlines link to the Bluesky post. For paywalled ones (WSJ), the app asks Bluesky's public API for the article behind each post so the archive buttons point at the story; if that can't be found, the buttons are left off.
 
 The Economist pulls from four section feeds (Leaders, International, Business, Science & Technology) but appears as a single source throughout the app.
 
@@ -116,7 +116,7 @@ Browser (index.html)
 
 ## Features
 
-**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show an **Archive** button. Swipe right on any article to flag it for later.
+**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show **Archive** and **Wayback** buttons. Swipe right on any article to flag it for later.
 
 **Images tab** — Continuous photo grid pulling images from all RSS sources. Configurable column density (1 / 3 / 5 / 9). Tap any image to reveal the caption and article link. Header and footer collapse to slim frosted-glass bars when scrolling.
 
@@ -245,6 +245,8 @@ Paywalled outlets can be added to `PAYWALLED`:
 ```js
 const PAYWALLED = new Set(['wsj', 'nyt', 'economist', 'ft', ...]);
 ```
+
+Archive links drop everything after `?` in the article address. If you add an outlet that identifies stories that way (e.g. `?id=123`), adjust `cleanArticleUrl`.
 
 ---
 
