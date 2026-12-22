@@ -140,7 +140,9 @@ Browser (index.html)
 - **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
 - **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
 
-**Settings** — Page color, header clocks, and all sources, grouped by category. Tap a category to open it, or use its checkbox to switch the whole group on or off. Sources are listed with article counts, country flags, and geographic codes. Toggle individual sources on or off to exclude them from the feed and filter bar — preference is saved in localStorage. Use the **Select All / Deselect All** button to bulk toggle. Filter the list by theme using the footer chips: **Wire · World · US Politics · Newspapers · Investigations · Tech & Science · Business · War**.
+**Topics** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Wire · World · US Politics · Newspapers · Investigations · Tech & Science · Business · War**. The choice is remembered. Topics come from each source's `themes` in `SOURCE_META`.
+
+**Settings** — Page color, header clocks, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
 
 **Flagged** — Save articles for later by swiping right (mobile) or using the hover flag button (desktop). Access via the flag icon in the footer. Swipe left on a flagged article to remove it.
 
@@ -156,7 +158,7 @@ Browser (index.html)
 
 **Search** — Filter the feed by keyword across headlines and full-text articles. Tap the search icon or press `S` on desktop.
 
-**Page color** — Three theme options selectable from Settings: **Light** (warm off-white, default), **Dark** (deep warm dark), and **Warm** (terracotta). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
+**Page color** — Four options selectable from Settings: **Light** (warm off-white, default), **Dark** (deep warm dark), **Warm** (terracotta), and **Green** (after newspapers' tinted sports pages). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
 
 **Desktop keyboard shortcuts** —
 
@@ -257,7 +259,7 @@ Archive links drop everything after `?` in the article address. If you add an ou
 
 ## Caching
 
-Articles are stored in `localStorage` for up to 3 days (2MB cap). This means:
+Articles are stored in `localStorage` for up to 3 days (2MB cap), and each source keeps its 50 newest (`MAX_PER_SOURCE`). This means:
 
 - Articles load instantly on return visits from cache while fresh feeds fetch in the background
 - Content doesn't disappear when it rolls off a feed's RSS window
@@ -265,7 +267,7 @@ Articles are stored in `localStorage` for up to 3 days (2MB cap). This means:
 - Articles older than 10 months are filtered out globally regardless of cache
 - Cache is per-browser and per-device; clearing browser data will reset it
 
-Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
+Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. When each source last loaded is stored under `inked_source_status`, and the chosen topic under `inked_theme_filter`. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
 
 ### Service worker caches
 
