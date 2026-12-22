@@ -890,6 +890,71 @@
                 flex-direction: column;
             }
 
+            /* Accordion: one collapsible group per category */
+            .source-group-head {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border-bottom: 1px solid var(--rule);
+            }
+            .source-group.open .source-group-head {
+                border-bottom-color: var(--rule-heavy);
+            }
+            .source-group-toggle {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 13px 0;
+                border: none;
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--ink);
+                text-align: left;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .source-group-toggle::before {
+                content: "";
+                width: 5px;
+                height: 5px;
+                margin: 0 3px 0 1px;
+                border: solid var(--ink-mid);
+                border-width: 0 1px 1px 0;
+                transform: rotate(-45deg);
+                transition: transform 0.15s;
+            }
+            .source-group.open .source-group-toggle::before {
+                transform: rotate(45deg);
+            }
+            .source-group-count {
+                margin-left: auto;
+                font-size: 10px;
+                font-weight: 400;
+                color: var(--ink-light);
+            }
+            .source-group-items {
+                display: none;
+                padding: 0 0 12px 19px;
+            }
+            .source-group.open .source-group-items {
+                display: block;
+            }
+            .source-group-items .source-entry-name {
+                width: 201px;
+            }
+            .source-entry-check:indeterminate::after {
+                content: "";
+                position: absolute;
+                left: 2px;
+                right: 2px;
+                top: 5px;
+                height: 1px;
+                background: var(--ink);
+            }
+
             .source-entry {
                 display: flex;
                 align-items: center;
@@ -3062,7 +3127,7 @@
             </div>
             <div id="sources-list"></div>
             <div id="info-description" style="margin-top: 24px">
-                A chronological RSS reader pulling from ~67 sources across wire
+                A chronological RSS reader pulling from ~70 sources across wire
                 services, broadcasters, investigative outlets, policy journals,
                 and local press. No ads, no algorithms, no affiliations.
             </div>
@@ -3181,7 +3246,7 @@
                     >
                         ,
                     </td>
-                    <td style="padding: 5px 0">Sources</td>
+                    <td style="padding: 5px 0">Settings</td>
                 </tr>
             </table>
             <hr
@@ -4368,6 +4433,7 @@
 
             // ── Source metadata: region + theme tags for info page filtering ──────────────
             // regions: americas | europe | middleeast | asia | global
+            // The first theme decides which group the source is listed under in Settings.
             // themes:  politics | tech | science | war
             const SOURCE_META = {
                 // Wire — primary reporting, broadcast/agency
@@ -4441,7 +4507,7 @@
                 npr: { regions: ["americas"], themes: ["uspolitics"] },
                 unusualwhales: {
                     regions: ["americas"],
-                    themes: ["uspolitics", "business"],
+                    themes: ["business", "uspolitics"],
                 },
                 hellgate: { regions: ["americas"], themes: ["uspolitics"] },
                 thecity: {
@@ -4461,9 +4527,9 @@
                 guardian: { regions: ["europe"], themes: ["newspapers"] },
                 wsj: {
                     regions: ["americas"],
-                    themes: ["newspapers", "business"],
+                    themes: ["business", "newspapers"],
                 },
-                ft: { regions: ["europe"], themes: ["newspapers", "business"] },
+                ft: { regions: ["europe"], themes: ["business", "newspapers"] },
                 elpais: { regions: ["europe"], themes: ["newspapers"] },
                 spiegel: { regions: ["europe"], themes: ["newspapers"] },
                 globemail: { regions: ["americas"], themes: ["newspapers"] },
@@ -4576,13 +4642,17 @@
                 const allEnabled = visibleIds.every(
                     (id) => !manualDisabledSources.has(id),
                 );
-                if (allEnabled) {
-                    visibleIds.forEach((id) => {
+                setSourcesEnabled(visibleIds, !allEnabled);
+            }
+
+            function setSourcesEnabled(ids, enable) {
+                if (!enable) {
+                    ids.forEach((id) => {
                         manualDisabledSources.add(id);
                         disabledSources.add(id);
                     });
                 } else {
-                    visibleIds.forEach((id) => {
+                    ids.forEach((id) => {
                         manualDisabledSources.delete(id);
                         if (!themeDisabledSources.has(id))
                             disabledSources.delete(id);
@@ -4624,11 +4694,103 @@
                     (id) => !manualDisabledSources.has(id),
                 );
                 btn.textContent = allEnabled ? "Deselect All" : "Select All";
+                updateSourceGroups();
+            }
+
+            // Settings lists each source once, under the first theme in its SOURCE_META
+            const SOURCE_GROUPS = [
+                ["wire", "Wire"],
+                ["world", "World"],
+                ["uspolitics", "US Politics"],
+                ["newspapers", "Newspapers"],
+                ["investigations", "Investigations"],
+                ["techscience", "Tech & Science"],
+                ["business", "Business"],
+                ["war", "War"],
+                ["other", "Other"],
+            ];
+            const openSourceGroups = new Set(); // kept while the list is rebuilt during a refresh
+
+            function sourceGroupOf(id) {
+                const theme = ((SOURCE_META[id] || {}).themes || [])[0];
+                return SOURCE_GROUPS.some(([key]) => key === theme) ? theme : "other";
+            }
+
+            function makeSourceGroup(key, label) {
+                const group = document.createElement("div");
+                group.className = "source-group";
+                group.dataset.group = key;
+
+                const items = document.createElement("div");
+                items.className = "source-group-items";
+                items.id = "source-group-" + key;
+
+                const toggle = document.createElement("button");
+                toggle.className = "source-group-toggle";
+                toggle.setAttribute("aria-controls", items.id);
+                const name = document.createElement("span");
+                name.textContent = label;
+                const count = document.createElement("span");
+                count.className = "source-group-count";
+                toggle.append(name, count);
+                const sync = () => {
+                    const open = openSourceGroups.has(key);
+                    group.classList.toggle("open", open);
+                    toggle.setAttribute("aria-expanded", String(open));
+                };
+                toggle.onclick = () => {
+                    if (!openSourceGroups.delete(key)) openSourceGroups.add(key);
+                    sync();
+                };
+                sync();
+
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.className = "source-entry-check";
+                cb.setAttribute("aria-label", "All " + label + " sources");
+                cb.addEventListener("change", () =>
+                    setSourcesEnabled(shownSourceIds(group), cb.checked),
+                );
+
+                const head = document.createElement("div");
+                head.className = "source-group-head";
+                head.append(toggle, cb);
+                group.append(head, items);
+                return group;
+            }
+
+            // Sources in a group that match the theme picked in the footer
+            function shownSourceIds(group) {
+                return [...group.querySelectorAll(".source-entry")]
+                    .map((row) => row.dataset.sourceId)
+                    .filter(
+                        (id) =>
+                            !infoThemeFilter ||
+                            ((SOURCE_META[id] || {}).themes || []).includes(infoThemeFilter),
+                    );
+            }
+
+            function updateSourceGroups() {
+                document.querySelectorAll(".source-group").forEach((group) => {
+                    const ids = shownSourceIds(group);
+                    const on = ids.filter((id) => !manualDisabledSources.has(id)).length;
+                    group.style.display = ids.length ? "" : "none";
+                    group.querySelector(".source-group-count").textContent = `${on} of ${ids.length}`;
+                    const cb = group.querySelector(".source-group-head .source-entry-check");
+                    cb.checked = on > 0 && on === ids.length;
+                    cb.indeterminate = on > 0 && on < ids.length;
+                });
             }
 
             function buildInfoPanel() {
                 const list = document.getElementById("sources-list");
                 list.innerHTML = "";
+                const groups = new Map();
+                SOURCE_GROUPS.forEach(([key, label]) => {
+                    const group = makeSourceGroup(key, label);
+                    groups.set(key, group.querySelector(".source-group-items"));
+                    list.appendChild(group);
+                });
                 const seen = new Set();
                 const sortKey = (name) => name.replace(/^the\s+/i, "");
                 const sorted = [...FEEDS].sort((a, b) =>
@@ -4697,9 +4859,10 @@
                     el.appendChild(leftGroup);
                     el.appendChild(countEl);
                     el.appendChild(cb);
-                    list.appendChild(el);
+                    groups.get(sourceGroupOf(feed.id)).appendChild(el);
                 });
 
+                filterSourcesList();
                 updateToggleBtn();
 
                 if (lastUpdated) {
@@ -4940,6 +5103,7 @@
                         meta.themes.includes(infoThemeFilter);
                     row.style.display = themeOk ? "" : "none";
                 });
+                updateToggleBtn();
             }
 
             function toggleInfo() {
@@ -8347,7 +8511,7 @@
                         switchTab("images");
                         break;
                     case ",":
-                        // , → Sources page
+                        // , → Settings page
                         e.preventDefault();
                         if (document.getElementById("flagged-overlay").classList.contains("open")) closeFlagged();
                         if (document.getElementById("almanac-overlay").classList.contains("open")) closeAlmanac();

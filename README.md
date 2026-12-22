@@ -140,7 +140,7 @@ Browser (index.html)
 - **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
 - **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
 
-**Sources page (Info)** — Full list of all sources with article counts, country flags, and geographic codes. Toggle individual sources on or off to exclude them from the feed and filter bar — preference is saved in localStorage. Use the **Select All / Deselect All** button to bulk toggle. Filter the list by theme using the footer chips: **Wire · World · US Politics · Newspapers · Investigations · Tech & Science · Business · War**.
+**Settings** — Page color, header clocks, and all sources, grouped by category. Tap a category to open it, or use its checkbox to switch the whole group on or off. Sources are listed with article counts, country flags, and geographic codes. Toggle individual sources on or off to exclude them from the feed and filter bar — preference is saved in localStorage. Use the **Select All / Deselect All** button to bulk toggle. Filter the list by theme using the footer chips: **Wire · World · US Politics · Newspapers · Investigations · Tech & Science · Business · War**.
 
 **Flagged** — Save articles for later by swiping right (mobile) or using the hover flag button (desktop). Access via the flag icon in the footer. Swipe left on a flagged article to remove it.
 
@@ -156,7 +156,7 @@ Browser (index.html)
 
 **Search** — Filter the feed by keyword across headlines and full-text articles. Tap the search icon or press `S` on desktop.
 
-**Page color** — Three theme options selectable from the Sources page: **Light** (warm off-white, default), **Dark** (deep warm dark), and **Warm** (terracotta). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
+**Page color** — Three theme options selectable from Settings: **Light** (warm off-white, default), **Dark** (deep warm dark), and **Warm** (terracotta). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
 
 **Desktop keyboard shortcuts** —
 
@@ -167,7 +167,7 @@ Browser (index.html)
 | `S` | Search |
 | `A` | Almanac |
 | `⇧F` | Flagged |
-| `,` | Info / Sources |
+| `,` | Settings |
 
 ---
 
