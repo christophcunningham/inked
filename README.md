@@ -31,7 +31,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Foreign Policy | World · War |
 | Foreign Affairs | World · War |
 | The Economist | World · Business · Newspapers |
-| Arab News (via Google News) | World |
+| Arab News | World |
 | Middle East Eye | World · War |
 | Tehran Times | World |
 | Rest of World (via Bluesky) | World · Tech & Science · Business |
@@ -41,7 +41,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Defense One | World · War |
 | Latinoamérica21 | World |
 | Mada Masr | World · Investigations |
-| L'Orient Today (via Google News) | World |
+| L'Orient Today (via Bing News) | World |
 | DiEM25 (via Bluesky) | World |
 | Novara Media | World |
 | China Digital Times | World |
@@ -66,7 +66,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Globe and Mail | Newspapers |
 | The Straits Times | Newspapers · Business |
 | The Hankyoreh (via Bluesky) | Newspapers |
-| Dawn (via Google News) | Newspapers |
+| Dawn (via Bing News) | Newspapers |
 | Daily Maverick | Newspapers · Investigations |
 | Sahara Reporters | Newspapers · Investigations |
 | The Japan Times | Newspapers |
@@ -85,12 +85,12 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Hacker News (via hnrss.org, 100+ points) | Tech & Science |
 | The Register | Tech & Science |
 | Nieman Lab | Tech & Science |
-| Hewa Network (via Google News) | World · Investigations · War |
+| Hewa Network (via Bluesky) | World · Investigations · War |
 | Business Insider | Business |
 
 Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
 
-Some sources are fetched via their official Bluesky feeds, or Google News, because their own feeds are gone or blocked for Cloudflare Worker IPs. The live Worker extracts the original article URL from the Bluesky post automatically. (The copy of `inked-worker.js` in this repo does not have that step yet; copy the live code back here before redeploying.)
+Some sources are fetched via their official Bluesky feeds, or Bing News, because their own feeds are gone or blocked for Cloudflare Worker IPs. The live Worker extracts the original article URL from the Bluesky post automatically. Avoid Google News feeds: Google intermittently blocks the Worker. To see the raw response for any feed, add `&debug=1` to the Worker URL.
 
 The Wall Street Journal pulls from four official section feeds (World, U.S., Politics, Business), shown as a single source.
 

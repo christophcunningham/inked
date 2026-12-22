@@ -3621,7 +3621,7 @@
                 {
                     id: "arabnews",
                     name: "Arab News",
-                    url: "https://news.google.com/rss/search?q=when:7d+site:arabnews.com&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://www.arabnews.pk/rss.xml",
                     home: "https://www.arabnews.com",
                 },
                 {
@@ -3669,7 +3669,7 @@
                 {
                     id: "dawn",
                     name: "Dawn",
-                    url: "https://news.google.com/rss/search?q=when:7d+site:dawn.com&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://www.bing.com/news/search?q=site:www.dawn.com/news&format=rss&cc=us&qft=sortbydate%3d%221%22",
                     home: "https://dawn.com",
                 },
                 {
@@ -3717,7 +3717,7 @@
                 {
                     id: "lorienttoday",
                     name: "L'Orient Today",
-                    url: "https://news.google.com/rss/search?q=when:3d+site:lorientlejour.com&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://www.bing.com/news/search?q=site:today.lorientlejour.com&format=rss&cc=us&qft=sortbydate%3d%221%22",
                     home: "https://today.lorientlejour.com",
                 },
                 {
@@ -3753,7 +3753,7 @@
                 {
                     id: "hewa",
                     name: "Hewa Network",
-                    url: "https://news.google.com/rss/search?q=when:7d+site:hewa.is&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://bsky.app/profile/hewa.is/rss",
                     home: "https://www.hewa.is",
                 },
                 {
@@ -3928,12 +3928,6 @@
                             }
                             // Reject items whose title is empty or suspiciously short after stripping
                             if (!title || title.length < 4) return null;
-                            // Google News also lists Hewa's own site pages
-                            if (
-                                feed.id === "hewa" &&
-                                /^(hewa network|about us|support our work|contact us)$/i.test(title)
-                            )
-                                return null;
                             // Filter Economist non-article entries (charts, cartoons, etc.)
                             if (
                                 feed.id === "economist" &&
@@ -3946,18 +3940,19 @@
                             // ── Extract image URL ──────────────────────────────────────────────────
                             const imageUrl = extractImage(item);
                             const imageCaption = extractCaption(item, title);
+                            const link = unwrapBingLink(item.link);
 
                             return {
                                 id:
                                     feed.id +
                                     "_" +
-                                    (item.link ||
+                                    (link ||
                                         title ||
                                         Math.random().toString(36)),
                                 sourceId: feed.id,
                                 sourceName: feed.name,
                                 title,
-                                link: item.link || "#",
+                                link: link || "#",
                                 pubDate,
                                 hasFullText: FULL_TEXT_FEEDS.has(feed.id),
                                 isPaywalled: PAYWALLED.has(feed.id),
@@ -3977,6 +3972,17 @@
                         .filter((a) => a && a.title);
                 } catch {
                     return [];
+                }
+            }
+
+            // Bing News wraps each story in a redirect whose tracking id changes on every
+            // request; use the story's own address so it isn't added twice.
+            function unwrapBingLink(link) {
+                if (!link || !link.includes("bing.com/news/apiclick")) return link;
+                try {
+                    return new URL(decodeEntities(link)).searchParams.get("url") || link;
+                } catch (e) {
+                    return link;
                 }
             }
 
@@ -4022,7 +4028,7 @@
             // Proxy-based sources (Google News, Bluesky) tend to be slower hops than
             // direct RSS — their requests are queued after the direct feeds.
             const SLOW_PROXY_FEEDS = FEEDS.filter(
-                (f) => f.url.includes("news.google.com") || f.url.includes("bsky.app"),
+                (f) => f.url.includes("bing.com") || f.url.includes("bsky.app"),
             );
             const FAST_DIRECT_FEEDS = FEEDS.filter(
                 (f) => !SLOW_PROXY_FEEDS.includes(f),
