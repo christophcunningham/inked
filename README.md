@@ -1,12 +1,12 @@
 # Inked
 
-A chronological RSS reader pulling from ~68 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
+A chronological RSS reader pulling from ~70 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
 
 ---
 
 ## What it is
 
-Inked is a single HTML file that pulls live RSS feeds from 68 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
+Inked is a single HTML file that pulls live RSS feeds from 70 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
 
 It runs entirely in the browser. There is no backend, no database, no login. A Cloudflare Worker acts as a lightweight RSS proxy to handle cross-origin fetching. A service worker keeps the app on the device, so it opens instantly and works without a connection.
 
@@ -17,56 +17,56 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Outlet | Category |
 |---|---|
 | AP News (via Bluesky) | Wire |
-| Reuters (via Google News) | Wire |
+| Reuters (via Bluesky) | Wire |
 | BBC | Wire |
 | BBC Science | Wire · Tech & Science |
 | Al Jazeera | Wire · War |
 | Deutsche Welle | Wire |
 | France 24 | Wire |
 | CBC | Wire |
-| PBS NewsHour | Wire · US Politics |
+| PBS NewsHour (via Bluesky) | Wire · US Politics |
 | Global Voices | World · Investigations |
 | Semafor | World · Business |
 | Bellingcat | World · Investigations · War |
 | Foreign Policy | World · War |
 | Foreign Affairs | World · War |
 | The Economist | World · Business · Newspapers |
-| Arab News | World |
+| Arab News (via Google News) | World |
 | Middle East Eye | World · War |
 | Tehran Times | World |
-| Rest of World | World · Tech & Science · Business |
+| Rest of World (via Bluesky) | World · Tech & Science · Business |
 | Organized Crime and Corruption Reporting Project | World · Investigations · War |
 | Institute for the Study of War (via Bluesky) | World · War |
 | Kyiv Independent (via Bluesky) | World · War · Investigations |
 | Defense One | World · War |
 | Latinoamérica21 | World |
 | Mada Masr | World · Investigations |
-| L'Orient Today | World |
+| L'Orient Today (via Google News) | World |
 | DiEM25 (via Bluesky) | World |
 | Novara Media | World |
 | China Digital Times | World |
 | Le Monde (English) | World · Newspapers |
-| Politico | US Politics |
+| Politico (via Bluesky) | US Politics |
 | The Hill | US Politics |
 | The Bulwark | US Politics |
-| The American Prospect | US Politics · Investigations |
+| The American Prospect (via Bluesky) | US Politics · Investigations |
 | The Nation | US Politics |
 | NPR | US Politics |
 | Unusual Whales | US Politics · Business |
 | Hell Gate | US Politics |
-| The City | US Politics · Investigations |
+| The City Reporter (via Bluesky) | US Politics · Investigations |
 | Savage Minds | US Politics |
 | Drop Site | US Politics · Investigations · War |
 | New York Times | US Politics · Newspapers |
 | Guardian | Newspapers |
-| Wall Street Journal (via Bluesky) | Newspapers · Business |
+| Wall Street Journal | Newspapers · Business |
 | Financial Times | Newspapers · Business |
 | El País | Newspapers |
 | Der Spiegel | Newspapers |
 | Globe and Mail | Newspapers |
 | The Straits Times | Newspapers · Business |
-| The Hankyoreh | Newspapers |
-| Dawn | Newspapers |
+| The Hankyoreh (via Bluesky) | Newspapers |
+| Dawn (via Google News) | Newspapers |
 | Daily Maverick | Newspapers · Investigations |
 | Sahara Reporters | Newspapers · Investigations |
 | The Japan Times | Newspapers |
@@ -74,20 +74,25 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | The New Yorker | Newspapers |
 | ProPublica | Investigations |
 | The Intercept | Investigations · War |
-| The Narwhal | Investigations |
-| The Breach | Investigations |
+| The Narwhal (via Bluesky) | Investigations |
+| The Breach (via Bluesky) | Investigations |
 | 404 Media | Investigations · Tech & Science |
 | Ars Technica | Tech & Science |
 | MIT Technology Review | Tech & Science |
 | New Scientist | Tech & Science |
 | Quanta Magazine | Tech & Science |
 | NASA | Tech & Science |
-| Hacker News | Tech & Science |
+| Hacker News (via hnrss.org, 100+ points) | Tech & Science |
 | The Register | Tech & Science |
+| Nieman Lab | Tech & Science |
+| Hewa Network (via Google News) | World · Investigations · War |
+| Business Insider | Business |
 
 Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
 
-Some sources (AP News, ISW, WSJ, DiEM25, Kyiv Independent) are fetched via Bluesky RSS feeds due to direct feed blocks on Cloudflare Worker IPs. Their headlines link to the Bluesky post. For paywalled ones (WSJ), the app asks Bluesky's public API for the article behind each post so the archive buttons point at the story; if that can't be found, the buttons are left off.
+Some sources are fetched via their official Bluesky feeds, or Google News, because their own feeds are gone or blocked for Cloudflare Worker IPs. The live Worker extracts the original article URL from the Bluesky post automatically. (The copy of `inked-worker.js` in this repo does not have that step yet; copy the live code back here before redeploying.)
+
+The Wall Street Journal pulls from four official section feeds (World, U.S., Politics, Business), shown as a single source.
 
 The Economist pulls from four section feeds (Leaders, International, Business, Science & Technology) but appears as a single source throughout the app.
 
