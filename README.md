@@ -1,12 +1,12 @@
 # Inked
 
-A chronological RSS reader pulling from ~68 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
+A chronological RSS reader pulling from ~89 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
 
 ---
 
 ## What it is
 
-Inked is a single HTML file that pulls live RSS feeds from 68 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
+Inked is a single HTML file that pulls live RSS feeds from 89 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
 
 It runs entirely in the browser. There is no backend, no database, no login. A Cloudflare Worker acts as a lightweight RSS proxy to handle cross-origin fetching. A service worker keeps the app on the device, so it opens instantly and works without a connection.
 
@@ -14,80 +14,105 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 
 ## Sources
 
-| Outlet | Category |
+| Outlet | Topics |
 |---|---|
-| AP News (via Bluesky) | Wire |
-| Reuters (via Google News) | Wire |
-| BBC | Wire |
-| BBC Science | Wire · Tech & Science |
-| Al Jazeera | Wire · War |
-| Deutsche Welle | Wire |
-| France 24 | Wire |
-| CBC | Wire |
-| PBS NewsHour | Wire · US Politics |
+| AP News (via Bluesky) | Headlines · World |
+| Reuters (via Bluesky) | Headlines · World · Business |
+| BBC | Headlines · World |
+| BBC Science | Tech & Science |
+| Al Jazeera | Headlines · World |
+| Deutsche Welle | Headlines · World |
+| France 24 | Headlines · World |
+| CBC | Headlines · World |
+| PBS NewsHour (via Bluesky) | Headlines · US |
 | Global Voices | World · Investigations |
 | Semafor | World · Business |
-| Bellingcat | World · Investigations · War |
-| Foreign Policy | World · War |
-| Foreign Affairs | World · War |
-| The Economist | World · Business · Newspapers |
+| Bellingcat | World · War · Investigations |
+| Foreign Policy | World |
+| Foreign Affairs | World |
+| The Economist | World · Business |
 | Arab News | World |
-| Middle East Eye | World · War |
+| Middle East Eye | World |
 | Tehran Times | World |
-| Rest of World | World · Tech & Science · Business |
-| Organized Crime and Corruption Reporting Project | World · Investigations · War |
+| Rest of World (via Bluesky) | World · Tech & Science · Business |
+| Organized Crime and Corruption Reporting Project | World · Investigations |
 | Institute for the Study of War (via Bluesky) | World · War |
 | Kyiv Independent (via Bluesky) | World · War · Investigations |
 | Defense One | World · War |
 | Latinoamérica21 | World |
 | Mada Masr | World · Investigations |
-| L'Orient Today | World |
-| DiEM25 (via Bluesky) | World |
-| Novara Media | World |
+| L'Orient Today (via Bing News) | World |
+| DiEM25 (via Bluesky) | Opinion |
+| Novara Media | Opinion |
 | China Digital Times | World |
-| Le Monde (English) | World · Newspapers |
-| Politico | US Politics |
-| The Hill | US Politics |
-| The Bulwark | US Politics |
-| The American Prospect | US Politics · Investigations |
-| The Nation | US Politics |
-| NPR | US Politics |
-| Unusual Whales | US Politics · Business |
-| Hell Gate | US Politics |
-| The City | US Politics · Investigations |
-| Savage Minds | US Politics |
-| Drop Site | US Politics · Investigations · War |
-| New York Times | US Politics · Newspapers |
-| Guardian | Newspapers |
-| Wall Street Journal (via Bluesky) | Newspapers · Business |
-| Financial Times | Newspapers · Business |
-| El País | Newspapers |
-| Der Spiegel | Newspapers |
-| Globe and Mail | Newspapers |
-| The Straits Times | Newspapers · Business |
-| The Hankyoreh | Newspapers |
-| Dawn | Newspapers |
-| Daily Maverick | Newspapers · Investigations |
-| Sahara Reporters | Newspapers · Investigations |
-| The Japan Times | Newspapers |
-| South China Morning Post | Newspapers · Business |
-| The New Yorker | Newspapers |
-| ProPublica | Investigations |
-| The Intercept | Investigations · War |
-| The Narwhal | Investigations |
-| The Breach | Investigations |
-| 404 Media | Investigations · Tech & Science |
+| Le Monde (English) | World |
+| Politico (via Bluesky) | US |
+| The Hill | US |
+| The Bulwark | US · Opinion |
+| The American Prospect (via Bluesky) | US · Opinion · Investigations |
+| The Nation | US · Opinion |
+| NPR | Headlines · US |
+| Unusual Whales | US · Business |
+| Hell Gate | US |
+| The City Reporter (via Bluesky) | US · Investigations |
+| Savage Minds | Opinion |
+| Drop Site | World · US · Investigations |
+| New York Times | Headlines · US |
+| Guardian | Headlines · World |
+| Wall Street Journal | Headlines · US · Business |
+| Financial Times | World · Business |
+| El País | World |
+| Der Spiegel | World |
+| Globe and Mail | World |
+| The Straits Times | World · Business |
+| The Hankyoreh (via Bluesky) | World |
+| Dawn (via Bing News) | World |
+| Sahara Reporters | World · Investigations |
+| The Japan Times | World |
+| South China Morning Post | World · Business |
+| The New Yorker | US |
+| ProPublica | US · Investigations |
+| The Intercept | US · Investigations |
+| The Narwhal (via Bluesky) | World · Investigations · Climate & Health |
+| The Breach (via Bluesky) | World · Investigations |
+| 404 Media | Tech & Science · Investigations |
 | Ars Technica | Tech & Science |
 | MIT Technology Review | Tech & Science |
 | New Scientist | Tech & Science |
 | Quanta Magazine | Tech & Science |
 | NASA | Tech & Science |
-| Hacker News | Tech & Science |
+| Hacker News (via hnrss.org, 100+ points) | Tech & Science |
 | The Register | Tech & Science |
+| RT | World |
+| Nieman Lab | Tech & Science |
+| Hewa Network (via Bluesky) | World · Investigations |
+| Business Insider | Business |
+| Inside Climate News | Climate & Health · Investigations |
+| Carbon Brief | Climate & Health · Tech & Science |
+| Grist | Climate & Health |
+| Mongabay | Climate & Health · World |
+| KFF Health News | Climate & Health · US |
+| Health Policy Watch | Climate & Health · World |
+| STAT | Climate & Health · Tech & Science · Business |
+| Scroll.in | World |
+| The Indian Express | World |
+| The Wire (India) | World |
+| Daily Maverick | World · Investigations |
+| Premium Times | World · Investigations |
+| The Africa Report | World · Business |
+| InSight Crime (via Bluesky) | World · Investigations |
+| Buenos Aires Times | World |
+| MercoPress (via Bing News) | World |
+| Mexico News Daily | World |
+| The New Humanitarian | World · War |
 
-Paywalled outlets show an **Archive** button linking to archive.ph. Outlets marked `••` support in-app full-text reading where RSS content is available.
+Outlets in `STATE_LINKED` (RT, Tehran Times, Arab News, Al Jazeera, The Straits Times) are labelled "state-linked" next to their stories: a government runs, funds or controls them without independent editorial control, based on the [State Media Monitor](https://statemediamonitor.com) and published ownership.
 
-Some sources (AP News, ISW, WSJ, DiEM25, Kyiv Independent) are fetched via Bluesky RSS feeds due to direct feed blocks on Cloudflare Worker IPs. The Worker extracts the original article URL from the post body automatically.
+Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
+
+Some sources are fetched via their official Bluesky feeds, or Bing News, because their own feeds are gone or blocked for Cloudflare Worker IPs. The live Worker extracts the original article URL from the Bluesky post automatically. The Worker also passes along each story's photo, credit and caption when the feed has them; the Images tab uses these. Avoid Google News feeds: Google intermittently blocks the Worker. To see the raw response for any feed, add `&debug=1` to the Worker URL.
+
+The Wall Street Journal pulls from four official section feeds (World, U.S., Politics, Business), shown as a single source.
 
 The Economist pulls from four section feeds (Leaders, International, Business, Science & Technology) but appears as a single source throughout the app.
 
@@ -116,7 +141,7 @@ Browser (index.html)
 
 ## Features
 
-**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show an **Archive** button. Swipe right on any article to flag it for later.
+**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show **Archive** and **Wayback** buttons. Swipe right on any article to flag it for later.
 
 **Images tab** — Continuous photo grid pulling images from all RSS sources. Configurable column density (1 / 3 / 5 / 9). Tap any image to reveal the caption and article link. Header and footer collapse to slim frosted-glass bars when scrolling.
 
@@ -135,7 +160,9 @@ Browser (index.html)
 - **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
 - **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
 
-**Sources page (Info)** — Full list of all sources with article counts, country flags, and geographic codes. Toggle individual sources on or off to exclude them from the feed and filter bar — preference is saved in localStorage. Use the **Select All / Deselect All** button to bulk toggle. Filter the list by theme using the footer chips: **Wire · World · US Politics · Newspapers · Investigations · Tech & Science · Business · War**.
+**Topics** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Climate & Health · Investigations · War · Opinion**. The choice is remembered. Topics come from each source's `themes` in `SOURCE_META`.
+
+**Settings** — Page color, header clocks, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
 
 **Flagged** — Save articles for later by swiping right (mobile) or using the hover flag button (desktop). Access via the flag icon in the footer. Swipe left on a flagged article to remove it.
 
@@ -151,7 +178,7 @@ Browser (index.html)
 
 **Search** — Filter the feed by keyword across headlines and full-text articles. Tap the search icon or press `S` on desktop.
 
-**Page color** — Three theme options selectable from the Sources page: **Light** (warm off-white, default), **Dark** (deep warm dark), and **Warm** (terracotta). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
+**Page color** — Four options selectable from Settings: **Light** (warm off-white, default), **Dark** (deep warm dark), **Warm** (terracotta), and **Green** (after newspapers' tinted sports pages). Preference is saved in localStorage. The Images tab always renders in dark mode regardless of theme to preserve photo fidelity.
 
 **Desktop keyboard shortcuts** —
 
@@ -162,7 +189,7 @@ Browser (index.html)
 | `S` | Search |
 | `A` | Almanac |
 | `⇧F` | Flagged |
-| `,` | Info / Sources |
+| `,` | Settings |
 
 ---
 
@@ -223,13 +250,13 @@ Multiple entries can share the same `id` to merge feeds under a single source ch
 When adding a new source, also add its geo and theme metadata in two places:
 
 ```js
-// SOURCE_GEO — flag emoji and short geo code shown on the Sources page
+// SOURCE_GEO — flag emoji and short geo code shown in Settings
 SOURCE_GEO['my_id'] = { flag: '🇺🇸', geo: 'US' };
 
-// SOURCE_META — region and theme tags for Sources page filtering
+// SOURCE_META — region and theme tags; themes drive the topic tabs
 // regions: americas | europe | middleeast | asia | global
-// themes:  wire | world | uspolitics | newspapers | investigations | techscience | business | war
-SOURCE_META['my_id'] = { regions: ['americas'], themes: ['politics'] };
+// themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
+SOURCE_META['my_id'] = { regions: ['americas'], themes: ['us'] };
 ```
 
 Outlets whose RSS includes full article text can be added to `FULL_TEXT_FEEDS`:
@@ -246,11 +273,13 @@ Paywalled outlets can be added to `PAYWALLED`:
 const PAYWALLED = new Set(['wsj', 'nyt', 'economist', 'ft', ...]);
 ```
 
+Archive links drop everything after `?` in the article address. If you add an outlet that identifies stories that way (e.g. `?id=123`), adjust `cleanArticleUrl`.
+
 ---
 
 ## Caching
 
-Articles are stored in `localStorage` for up to 3 days (2MB cap). This means:
+Articles are stored in `localStorage` for up to 3 days (2MB cap), and each source keeps its 50 newest (`MAX_PER_SOURCE`). This means:
 
 - Articles load instantly on return visits from cache while fresh feeds fetch in the background
 - Content doesn't disappear when it rolls off a feed's RSS window
@@ -258,7 +287,7 @@ Articles are stored in `localStorage` for up to 3 days (2MB cap). This means:
 - Articles older than 10 months are filtered out globally regardless of cache
 - Cache is per-browser and per-device; clearing browser data will reset it
 
-Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
+Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. When each source last loaded is stored under `inked_source_status`, and the chosen topic under `inked_theme_filter`. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
 
 ### Service worker caches
 

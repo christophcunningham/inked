@@ -2,12 +2,12 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     const feedUrl = url.searchParams.get('url');
-    const count = parseInt(url.searchParams.get('count') || '75');
+    const debug = url.searchParams.get('debug') === '1';
 
     if (!feedUrl) {
       return new Response(JSON.stringify({ error: 'Missing url parameter' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' },
+        headers: corsHeaders('application/json'),
       });
     }
 
@@ -18,6 +18,11 @@ export default {
           'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
           'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+        },
+        cf: {
+          cacheEverything: false,
+          cacheTtl: 0,
         },
       });
     } catch (e) {
@@ -28,59 +33,50 @@ export default {
     }
 
     const xml = await feedRes.text();
+
+    // Debug mode — return raw XML so we can inspect what the feed looks like
+    if (debug) {
+      return new Response(xml, {
+        headers: { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' },
+      });
+    }
+
     const items = [];
 
-    // Try RSS <item> blocks first, then Atom <entry> blocks
-    const rssItems = xml.split(/<item[\s>]/i).slice(1);
-    const atomItems = xml.split(/<entry[\s>]/i).slice(1);
+    // Detect format by checking which block type appears and how many
+    const rssBlocks  = xml.split(/<item[\s>]/i);
+    const atomBlocks = xml.split(/<entry[\s>]/i);
 
-    if (rssItems.length > 0) {
-      for (const raw of rssItems) {
-        const item = raw.split(/<\/item>/i)[0];
-        const title    = decodeEntities(xmlTag(item, 'title'));
-        const link     = linkTag(item) || xmlTag(item, 'guid');
-        const pubDate  = xmlTag(item, 'pubDate') || xmlTag(item, 'dc:date');
-        const content  = xmlTagNS(item, 'content:encoded') || xmlTag(item, 'description');
+    // Use whichever has more splits (more items), defaulting to RSS
+    const useAtom = atomBlocks.length > rssBlocks.length && atomBlocks.length > 1;
 
-        const enclosure         = enclosureTag(item);
-        const media_content     = mediaAttr(item, 'media:content',     'url');
-        const media_thumbnail   = mediaAttr(item, 'media:thumbnail',   'url');
-        const media_credit      = decodeEntities(xmlTagNS(item, 'media:credit')      || xmlTag(item, 'media:credit'));
-        const media_description = decodeEntities(xmlTagNS(item, 'media:description') || xmlTag(item, 'media:description'));
-        const dc_creator        = decodeEntities(xmlTag(item, 'dc:creator') || xmlTag(item, 'author'));
-
-        if (title) items.push({
-          title, link, pubDate, content,
-          enclosure, media_content, media_thumbnail,
-          media_credit, media_description, dc_creator,
-        });
+    if (!useAtom && rssBlocks.length > 1) {
+      // RSS feed
+      for (let i = 1; i < rssBlocks.length; i++) {
+        const item    = rssBlocks[i].split(/<\/item>/i)[0];
+        const desc    = decodeEntities(tag(item, 'description'));
+        const title   = decodeEntities(tag(item, 'title')) || desc.split('\n')[0];
+        const rawLink = linkTag(item) || tag(item, 'guid');
+        // For Bluesky feeds, extract the article URL from the end of the description
+        const bskyUrl = rawLink && rawLink.includes('bsky.app') ? (desc.match(/https?:\/\/\S+$/) || [])[0] : null;
+        const link    = bskyUrl || rawLink;
+        const pubDate = tag(item, 'pubDate') || tag(item, 'dc:date');
+        const content = tagNS(item, 'content:encoded') || tag(item, 'description');
+        if (title) items.push({ title, link, pubDate, content, ...mediaFields(item) });
+      }
+    } else if (useAtom && atomBlocks.length > 1) {
+      // Atom feed
+      for (let i = 1; i < atomBlocks.length; i++) {
+        const entry   = atomBlocks[i].split(/<\/entry>/i)[0];
+        const title   = decodeEntities(tag(entry, 'title'));
+        const link    = attr(entry, 'link', 'href') || tagInner(entry, 'link');
+        const pubDate = tag(entry, 'published') || tag(entry, 'updated');
+        const content = tag(entry, 'content') || tag(entry, 'summary');
+        if (title) items.push({ title, link, pubDate, content, ...mediaFields(entry) });
       }
     }
 
-    if (atomItems.length > 0 && items.length === 0) {
-      for (const raw of atomItems) {
-        const entry = raw.split(/<\/entry>/i)[0];
-        const title    = decodeEntities(xmlTag(entry, 'title'));
-        const link     = xmlAttr(entry, 'link', 'href') || tagInner(entry, 'link');
-        const pubDate  = xmlTag(entry, 'published') || xmlTag(entry, 'updated');
-        const content  = xmlTag(entry, 'content') || xmlTag(entry, 'summary');
-
-        const enclosure         = enclosureTag(entry);
-        const media_content     = mediaAttr(entry, 'media:content',     'url');
-        const media_thumbnail   = mediaAttr(entry, 'media:thumbnail',   'url');
-        const media_credit      = decodeEntities(xmlTagNS(entry, 'media:credit')      || xmlTag(entry, 'media:credit'));
-        const media_description = decodeEntities(xmlTagNS(entry, 'media:description') || xmlTag(entry, 'media:description'));
-        const dc_creator        = decodeEntities(xmlTag(entry, 'dc:creator') || xmlTag(entry, 'author'));
-
-        if (title) items.push({
-          title, link, pubDate, content,
-          enclosure, media_content, media_thumbnail,
-          media_credit, media_description, dc_creator,
-        });
-      }
-    }
-
-    return new Response(JSON.stringify({ status: 'ok', items }), {
+    return new Response(JSON.stringify({ status: 'ok', items, _count: items.length }), {
       headers: corsHeaders('application/json'),
     });
   },
@@ -97,7 +93,7 @@ function corsHeaders(contentType) {
 }
 
 // Standard tag — handles CDATA and plain text
-function xmlTag(xml, tagName) {
+function tag(xml, tagName) {
   const escaped = tagName.replace(':', '\\:');
   const cdata = xml.match(new RegExp(`<${escaped}[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]>`, 'i'));
   if (cdata) return cdata[1].trim();
@@ -106,7 +102,7 @@ function xmlTag(xml, tagName) {
 }
 
 // Namespaced tag like content:encoded
-function xmlTagNS(xml, fullName) {
+function tagNS(xml, fullName) {
   const escaped = fullName.replace(':', '\\:');
   const cdata = xml.match(new RegExp(`<${escaped}[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]>`, 'i'));
   if (cdata) return cdata[1].trim();
@@ -114,46 +110,69 @@ function xmlTagNS(xml, fullName) {
   return plain ? plain[1].trim() : '';
 }
 
-// RSS <link> is tricky — often has no closing tag, just text node
+// RSS <link> — often has no closing tag
 function linkTag(xml) {
   const m = xml.match(/<link[^>]*>([^<]+)/i);
   return m ? m[1].trim() : '';
 }
 
-// Extract inner content of tag (for Atom <link> text fallback)
+// Atom <link> text fallback
 function tagInner(xml, tagName) {
   const m = xml.match(new RegExp(`<${tagName}[^/]*?>([\\s\\S]*?)<\\/${tagName}>`, 'i'));
   return m ? m[1].trim() : '';
 }
 
-// Extract attribute value from a tag
-function xmlAttr(xml, tagName, attrName) {
+// Extract attribute value
+function attr(xml, tagName, attrName) {
   const m = xml.match(new RegExp(`<${tagName}[^>]*\\s${attrName}="([^"]*)"`, 'i'));
   return m ? m[1].trim() : '';
 }
 
-// Extract a named attribute from a namespaced self-closing or open tag
-function mediaAttr(xml, tagName, attrName) {
-  const escaped = tagName.replace(':', '\\:');
-  const m = xml.match(new RegExp(`<${escaped}[^>]*\\s${attrName}="([^"]*)"`, 'i'));
-  return m ? m[1].trim() : '';
+// Photo fields for the Images tab. Only fields the feed actually has are included.
+function mediaFields(xml) {
+  const out = {};
+  const enclosures = (xml.match(/<enclosure\s[^>]*>/gi) || [])
+    .map((t) => ({ url: mediaUrl(t), type: tagAttr(t, 'type') }));
+  const enclosure = enclosures.find((e) => e.url && /image/i.test(e.type));
+  if (enclosure) out.enclosure = enclosure;
+
+  const mediaContent = bestImage(xml, 'content');
+  if (mediaContent) out.media_content = mediaContent;
+  const mediaThumbnail = bestImage(xml, 'thumbnail');
+  if (mediaThumbnail) out.media_thumbnail = mediaThumbnail;
+
+  const credit = decodeEntities(tag(xml, 'media:credit')).trim();
+  if (credit) out.media_credit = credit;
+  const description = decodeEntities(tag(xml, 'media:description')).trim();
+  if (description) out.media_description = description;
+  return out;
 }
 
-// Extract RSS enclosure tag as object { url, type }
-// Note: local variable named `raw` to avoid shadowing the outer `xmlTag` helper
-function enclosureTag(xml) {
-  const m = xml.match(/<enclosure[^>]+>/i);
-  if (!m) return null;
-  const raw = m[0];
-  const urlM  = raw.match(/url="([^"]*)"/i);
-  const typeM = raw.match(/type="([^"]*)"/i);
-  if (!urlM) return null;
-  return { url: urlM[1], type: typeM ? typeM[1] : '' };
+// Feeds may list one photo at several sizes. Take the smallest that is at least
+// 1000px wide, otherwise the largest. Skips video and audio.
+function bestImage(xml, kind) {
+  const images = (xml.match(new RegExp(`<media:${kind}\\s[^>]*>`, 'gi')) || [])
+    .filter((t) => !/^(video|audio)/i.test(tagAttr(t, 'type')) && !/^(video|audio)$/i.test(tagAttr(t, 'medium')))
+    .map((t) => ({ url: mediaUrl(t), width: Number(tagAttr(t, 'width')) || 0 }))
+    .filter((i) => i.url);
+  if (!images.length) return '';
+  const large = images.filter((i) => i.width >= 1000).sort((a, b) => a.width - b.width);
+  return (large[0] || images.sort((a, b) => b.width - a.width)[0]).url;
+}
+
+function mediaUrl(tagText) {
+  const url = decodeEntities(tagAttr(tagText, 'url')).trim();
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+
+// Attribute from a single tag, in double or single quotes
+function tagAttr(tagText, name) {
+  const m = tagText.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`, 'i'));
+  return m ? (m[1] ?? m[2]) : '';
 }
 
 // Decode HTML entities and strip residual CDATA
 function decodeEntities(str) {
-  if (!str) return '';
   return str
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&amp;/g, '&')

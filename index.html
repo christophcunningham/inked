@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="1.9.9.1" />
+        <meta name="inked-version" content="2.0" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -25,7 +25,7 @@
                 var savedTheme = localStorage.getItem("inked_color_theme");
                 if (savedTheme && savedTheme !== "light")
                     document.documentElement.setAttribute("data-color-theme", savedTheme);
-                var barColor = { dark: "#2b2828", warm: "#f3cbb0" }[savedTheme];
+                var barColor = { dark: "#2b2828", warm: "#f3cbb0", green: "#d3dec6" }[savedTheme];
                 if (barColor)
                     document.querySelector('meta[name="theme-color"]').setAttribute("content", barColor);
             } catch (e) {}
@@ -56,6 +56,7 @@
                 --paper-dim: #e0ded9;
                 --rule: #cecac3;
                 --rule-heavy: #a8a49e;
+                --alert: #a63d2a;
 
                 --font-body: "Noto Serif", Georgia, serif;
                 --font-ui: "Geist", "Helvetica Neue", Arial, sans-serif;
@@ -75,6 +76,7 @@
                 --paper-dim: #2e2c28;
                 --rule: #4a4843;
                 --rule-heavy: #5e5c56;
+                --alert: #e59a86;
             }
             /* Warm theme: warm paper, same ink */
             html[data-color-theme="warm"] {
@@ -82,6 +84,15 @@
                 --paper-dim: #eabd9e;
                 --rule: #d2a07c;
                 --rule-heavy: #bc8862;
+            }
+            /* Green theme: after the tinted sports pages of newspapers like the San
+               Francisco Chronicle's Sporting Green */
+            html[data-color-theme="green"] {
+                --ink-light: #747a69;
+                --paper: #d3dec6;
+                --paper-dim: #c7d4b8;
+                --rule: #aebd9b;
+                --rule-heavy: #8fa179;
             }
             /* Keep images/photos page unaffected by any color theme */
             html[data-color-theme="dark"] #photos-view,
@@ -453,6 +464,44 @@
                 user-select: none;
             }
 
+            /* Topic tabs: choose which kinds of source the feed shows */
+            #theme-bar {
+                display: flex;
+                gap: 16px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 8px;
+            }
+            #theme-bar::-webkit-scrollbar {
+                display: none;
+            }
+            .theme-tab {
+                flex-shrink: 0;
+                padding: 4px 0 3px;
+                border: none;
+                border-bottom: 1px solid transparent;
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 11px;
+                color: var(--ink-mid);
+                white-space: nowrap;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .theme-tab.active {
+                color: var(--ink);
+                font-weight: 600;
+                border-bottom-color: var(--ink);
+            }
+            #header.dark .theme-tab {
+                color: rgba(255, 255, 255, 0.55);
+            }
+            #header.dark .theme-tab.active {
+                color: rgba(255, 255, 255, 0.95);
+                border-bottom-color: rgba(255, 255, 255, 0.95);
+            }
+
             #source-bar-wrap {
                 display: flex;
                 align-items: center;
@@ -605,6 +654,10 @@
                 color: var(--ink-light);
             }
 
+            .article-archives {
+                display: flex;
+                gap: 8px;
+            }
             .article-archive {
                 display: inline-block;
                 margin-top: 8px;
@@ -886,75 +939,121 @@
                 flex-direction: column;
             }
 
-            .source-entry {
+            /* Collapsible sections (Sources, Help & About) */
+            .settings-section {
+                border-top: 1px solid var(--rule-heavy);
+            }
+            .settings-section:last-of-type {
+                border-bottom: 1px solid var(--rule-heavy);
+            }
+            .settings-section > summary {
                 display: flex;
                 align-items: center;
-                gap: 8px;
-                padding: 8px 0;
-                border-bottom: 1px solid var(--rule);
+                gap: 10px;
+                padding: 16px 0;
+                list-style: none;
+                font-family: var(--font-ui);
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--ink);
                 cursor: pointer;
                 -webkit-tap-highlight-color: transparent;
             }
-            .source-entry:last-child {
-                padding-bottom: 8px;
+            .settings-section > summary::-webkit-details-marker {
+                display: none;
+            }
+            .settings-section > summary::after {
+                content: "";
+                width: 6px;
+                height: 6px;
+                margin: 0 3px 0 4px;
+                border: solid var(--ink-mid);
+                border-width: 0 1px 1px 0;
+                transform: translateY(-2px) rotate(45deg);
+                transition: transform 0.15s;
+            }
+            .settings-section[open] > summary::after {
+                transform: translateY(2px) rotate(225deg);
+            }
+            #sources-summary {
+                font-weight: 400;
+                font-size: 11px;
+                color: var(--ink-light);
+            }
+            .settings-section > summary > span:first-child {
+                flex: 1;
+            }
+            .settings-section-body {
+                padding-bottom: 24px;
+            }
+            .source-failing {
+                color: var(--alert) !important;
+            }
+            @media (hover: none) {
+                #shortcuts-help {
+                    display: none;
+                }
+            }
+
+            .source-entry {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 54px 62px 28px 13px;
+                align-items: center;
+                column-gap: 6px;
+                padding: 4px 0;
+                border-bottom: 1px solid var(--rule);
+                font-family: var(--font-ui);
+                font-size: 10px;
+                color: var(--ink-light);
+                white-space: nowrap;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            @media (min-width: 768px) {
+                .source-entry {
+                    grid-template-columns: 300px 1fr 80px 28px 13px;
+                }
             }
             .source-entry:active {
                 opacity: 0.6;
             }
-
-            .source-entry-left {
-                display: flex;
-                align-items: baseline;
-                gap: 16px;
-                flex: 1;
-                min-width: 0;
-            }
-
             .source-entry-name {
-                font-family: var(--font-ui);
                 font-size: 12px;
-                font-weight: 400;
                 color: var(--ink);
-                text-decoration: none;
-                white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                flex-shrink: 0;
-                width: 220px;
-                transition: color 0.15s;
             }
-            .source-entry-name:active {
-                opacity: 0.5;
+            .source-entry-note {
+                display: block;
+                margin-top: 2px;
+                font-size: 10px;
+                color: var(--ink-light);
+            }
+            .source-entry-geo {
+                font-size: 9px;
+                letter-spacing: 0.06em;
+            }
+            .source-entry-count {
+                text-align: right;
+            }
+            .source-entry-site {
+                padding: 5px 0;
+                font-size: 13px;
+                line-height: 1;
+                text-align: center;
+                color: var(--ink-mid);
+                text-decoration: none;
+            }
+            .source-entry-site:hover {
+                color: var(--ink);
             }
             .source-entry.disabled .source-entry-name {
                 text-decoration: line-through;
                 color: var(--ink-light);
             }
-
-            .source-entry-geo {
-                font-family: var(--font-ui);
-                font-size: 9px;
-                font-weight: 400;
-                letter-spacing: 0.06em;
-                color: var(--ink-light);
-                white-space: nowrap;
-                flex-shrink: 0;
-            }
-            .source-entry.disabled .source-entry-geo {
-                opacity: 0.5;
-            }
-
-            .source-entry-count {
-                font-family: var(--font-ui);
-                font-size: 10px;
-                font-weight: 400;
-                color: var(--ink-light);
-                width: 24px;
-                text-align: left;
-                flex-shrink: 0;
-            }
+            .source-entry.disabled .source-entry-geo,
             .source-entry.disabled .source-entry-count {
-                opacity: 0.4;
+                opacity: 0.5;
             }
 
             .source-entry-check {
@@ -989,22 +1088,11 @@
                 transform: rotate(40deg);
             }
 
-            /* Select All / Deselect All row */
             #sources-toggle-row {
                 display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 0 0 12px;
-                border-bottom: 1px solid var(--rule-heavy);
-                margin-bottom: 4px;
-            }
-            #sources-toggle-label {
-                font-family: var(--font-ui);
-                font-size: 9px;
-                font-weight: 400;
-                letter-spacing: 0.1em;
-                text-transform: uppercase;
-                color: var(--ink-light);
+                justify-content: flex-end;
+                padding-bottom: 12px;
+                border-bottom: 1px solid var(--rule);
             }
             #sources-toggle-btn {
                 font-family: var(--font-ui);
@@ -1024,8 +1112,8 @@
                 color: var(--paper);
                 border-color: var(--ink);
             }
-            #info-description {
-                margin-top: 24px;
+            .info-description {
+                margin-top: 16px;
                 font-family: var(--font-body);
                 font-size: 15px;
                 font-weight: 400;
@@ -1481,7 +1569,7 @@
             /* ── PAGE COLOR THEME ROW (info overlay) ── */
             #page-color-row {
                 display: flex;
-                align-items: center;
+                align-items: flex-start;
                 justify-content: space-between;
                 margin-bottom: 32px;
             }
@@ -1499,16 +1587,23 @@
                 align-items: center;
             }
             .color-tile {
-                width: 36px;
-                height: 36px;
+                width: 44px;
                 display: flex;
+                flex-direction: column;
                 align-items: center;
-                justify-content: center;
+                gap: 6px;
+                font-family: var(--font-ui);
+                font-size: 9px;
+                color: var(--ink-light);
                 cursor: pointer;
                 background: transparent;
                 border: none;
                 padding: 0;
                 -webkit-tap-highlight-color: transparent;
+            }
+            .color-tile.active {
+                color: var(--ink);
+                font-weight: 600;
             }
             .color-tile svg {
                 display: block;
@@ -1624,18 +1719,6 @@
             }
 
             /* ── INFO FILTER ROW (shown in tab bar when info overlay is open) ── */
-            #info-filter-theme {
-                display: flex;
-                gap: 4px;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-                flex: 1;
-                min-width: 0;
-            }
-            #info-filter-theme::-webkit-scrollbar {
-                display: none;
-            }
 
             #bottom-right-info {
                 display: flex;
@@ -1644,30 +1727,6 @@
                 margin-left: 18px;
             }
 
-            .info-filter-btn {
-                flex-shrink: 0;
-                font-family: var(--font-ui);
-                font-size: 9px;
-                font-weight: 400;
-                letter-spacing: 0.1em;
-                text-transform: uppercase;
-                padding: 5px 14px;
-                border: 1px solid var(--rule-heavy);
-                background: transparent;
-                color: var(--ink-mid);
-                cursor: pointer;
-                white-space: nowrap;
-                -webkit-tap-highlight-color: transparent;
-                transition: all 0.1s;
-            }
-            .info-filter-btn.active {
-                background: var(--ink);
-                color: var(--paper);
-                border-color: var(--ink);
-            }
-            .info-filter-btn:active {
-                opacity: 0.7;
-            }
 
             #tab-bar-feed-mode {
                 display: flex;
@@ -1729,27 +1788,7 @@
             }
 
             /* Info filter buttons on dark tab bar (images page, light/warm theme) */
-            #tab-bar.dark .info-filter-btn {
-                color: rgba(255, 255, 255, 0.55);
-                border-color: rgba(255, 255, 255, 0.25);
-                background: transparent;
-            }
-            #tab-bar.dark .info-filter-btn.active {
-                background: rgba(255, 255, 255, 0.9);
-                color: #2b2828;
-                border-color: rgba(255, 255, 255, 0.9);
-            }
             /* Dark color theme: use CSS variables so it matches feed dark mode exactly */
-            html[data-color-theme="dark"] #tab-bar.dark .info-filter-btn {
-                color: var(--ink-mid);
-                border-color: var(--rule-heavy);
-                background: transparent;
-            }
-            html[data-color-theme="dark"] #tab-bar.dark .info-filter-btn.active {
-                background: var(--ink);
-                color: var(--paper);
-                border-color: var(--ink);
-            }
 
             /* ── SWIPE-TO-FLAG ── */
             .article-swipe-wrap {
@@ -2709,6 +2748,18 @@
                     <span id="ticker-live-label">live</span>
                 </div>
             </div>
+            <div id="theme-bar">
+                <button class="theme-tab" data-theme="" onclick="setThemeFilter('')">All topics</button>
+                <button class="theme-tab" data-theme="headlines" onclick="setThemeFilter('headlines')">Headlines</button>
+                <button class="theme-tab" data-theme="world" onclick="setThemeFilter('world')">World</button>
+                <button class="theme-tab" data-theme="us" onclick="setThemeFilter('us')">US</button>
+                <button class="theme-tab" data-theme="business" onclick="setThemeFilter('business')">Business</button>
+                <button class="theme-tab" data-theme="techscience" onclick="setThemeFilter('techscience')">Tech &amp; Science</button>
+                <button class="theme-tab" data-theme="climatehealth" onclick="setThemeFilter('climatehealth')">Climate &amp; Health</button>
+                <button class="theme-tab" data-theme="investigations" onclick="setThemeFilter('investigations')">Investigations</button>
+                <button class="theme-tab" data-theme="war" onclick="setThemeFilter('war')">War</button>
+                <button class="theme-tab" data-theme="opinion" onclick="setThemeFilter('opinion')">Opinion</button>
+            </div>
             <div id="source-bar-wrap">
                 <button id="src-scroll-left" onclick="scrollSourceBar(-1)">
                     ‹
@@ -2879,76 +2930,12 @@
                 id="tab-bar-info-mode"
                 style="display: none"
             >
-                <div id="info-filter-theme">
-                    <button
-                        class="info-filter-btn active"
-                        data-theme=""
-                        onclick="setThemeFilter(this, '')"
-                    >
-                        All
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="wire"
-                        onclick="setThemeFilter(this, 'wire')"
-                    >
-                        Wire
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="world"
-                        onclick="setThemeFilter(this, 'world')"
-                    >
-                        World
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="uspolitics"
-                        onclick="setThemeFilter(this, 'uspolitics')"
-                    >
-                        US Politics
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="newspapers"
-                        onclick="setThemeFilter(this, 'newspapers')"
-                    >
-                        Newspapers
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="investigations"
-                        onclick="setThemeFilter(this, 'investigations')"
-                    >
-                        Investigations
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="techscience"
-                        onclick="setThemeFilter(this, 'techscience')"
-                    >
-                        Tech & Science
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="business"
-                        onclick="setThemeFilter(this, 'business')"
-                    >
-                        Business
-                    </button>
-                    <button
-                        class="info-filter-btn"
-                        data-theme="war"
-                        onclick="setThemeFilter(this, 'war')"
-                    >
-                        War
-                    </button>
-                </div>
+                <div style="flex: 1"></div>
                 <div id="bottom-right-info">
                     <button
                         id="info-btn-close"
                         onclick="toggleInfo()"
-                        aria-label="Close Info"
+                        aria-label="Close Settings"
                         style="border:none;background:transparent;padding:5px 6px;color:var(--ink-mid);display:flex;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:block"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
@@ -3020,23 +3007,33 @@
             <div id="page-color-row">
                 <span id="page-color-label">Page Color</span>
                 <div id="page-color-tiles">
-                    <button class="color-tile" onclick="setColorTheme('light')" aria-label="Light theme" id="color-tile-light">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
+                    <button class="color-tile" onclick="setColorTheme('light')" id="color-tile-light">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
                             <rect x="1.5" y="1.5" width="25" height="33" rx="2" ry="2"
                                 fill="#e8e6e3" style="stroke: var(--rule-heavy); stroke-width: 1;"/>
                         </svg>
+                        <span>Light</span>
                     </button>
-                    <button class="color-tile" onclick="setColorTheme('dark')" aria-label="Dark theme" id="color-tile-dark">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
+                    <button class="color-tile" onclick="setColorTheme('dark')" id="color-tile-dark">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
                             <rect x="1.5" y="1.5" width="25" height="33" rx="2" ry="2"
                                 fill="#2b2828" style="stroke: var(--rule-heavy); stroke-width: 1;"/>
                         </svg>
+                        <span>Dark</span>
                     </button>
-                    <button class="color-tile" onclick="setColorTheme('warm')" aria-label="Warm theme" id="color-tile-warm">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
+                    <button class="color-tile" onclick="setColorTheme('warm')" id="color-tile-warm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
                             <rect x="1.5" y="1.5" width="25" height="33" rx="2" ry="2"
                                 fill="#f3cbb0" style="stroke: var(--rule-heavy); stroke-width: 1;"/>
                         </svg>
+                        <span>Warm</span>
+                    </button>
+                    <button class="color-tile" onclick="setColorTheme('green')" id="color-tile-green">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
+                            <rect x="1.5" y="1.5" width="25" height="33" rx="2" ry="2"
+                                fill="#d3dec6" style="stroke: var(--rule-heavy); stroke-width: 1;"/>
+                        </svg>
+                        <span>Green</span>
                     </button>
                 </div>
             </div>
@@ -3050,52 +3047,44 @@
                     <div class="clock-dd" id="clock-dd-c4"><button class="clock-dd-btn" id="clock-dd-btn-c4">TYO</button><div class="clock-dd-panel" id="clock-dd-panel-c4"></div></div>
                 </div>
             </div>
-            <div id="sources-toggle-row">
-                <span id="sources-toggle-label">Sources</span>
-                <button id="sources-toggle-btn" onclick="toggleAllSources()">
-                    Deselect All
-                </button>
-            </div>
-            <div id="sources-list"></div>
-            <div id="info-description" style="margin-top: 24px">
-                A chronological RSS reader pulling from ~67 sources across wire
-                services, broadcasters, investigative outlets, policy journals,
-                and local press. No ads, no algorithms, no affiliations.
-            </div>
-            <hr
-                style="
-                    border: none;
-                    border-top: 1px solid var(--rule);
-                    margin: 20px 0 0;
-                "
-            />
-            <div id="info-description" style="margin-top: 16px">
-                Switch to Images via the tab bar to browse a photo grid from the
-                same sources. Tap an image to reveal the caption and article
-                link. Adjust column density (1 / 3 / 5 / 9) using the Grid
-                control in the header.
-            </div>
-            <hr
-                style="
-                    border: none;
-                    border-top: 1px solid var(--rule);
-                    margin: 20px 0 0;
-                "
-            />
-            <div id="info-description" style="margin-top: 16px">
-                To install: on iOS, open in Safari → Share → Add to Home Screen.
-                On Android, open in Chrome → menu → Add to Home Screen.
-            </div>
-            <hr
-                style="
-                    border: none;
-                    border-top: 1px solid var(--rule);
-                    margin: 20px 0 0;
-                "
-            />
-            <div id="info-description" style="margin-top: 16px">
-                Desktop keyboard shortcuts:
-            </div>
+            <details class="settings-section" id="sources-section">
+                <summary><span>Sources</span><span id="sources-summary"></span></summary>
+                <div class="settings-section-body">
+                    <div id="sources-toggle-row">
+                        <button id="sources-toggle-btn" onclick="toggleAllSources()">
+                            Deselect All
+                        </button>
+                    </div>
+                    <div id="sources-list"></div>
+                </div>
+            </details>
+            <details class="settings-section" id="help-section">
+                <summary><span>Help &amp; About</span></summary>
+                <div class="settings-section-body">
+                    <p class="info-description">
+                        A chronological RSS reader pulling from ~89 sources across wire
+                        services, broadcasters, investigative outlets, policy journals,
+                        and local press. No ads, no algorithms, no affiliations. Each
+                        source shows its 50 newest stories, so none crowds out the rest.
+                    </p>
+                    <p class="info-description">
+                        “State-linked” marks outlets that a government runs, funds or
+                        controls without independent editorial control, based on the State
+                        Media Monitor and published ownership. Publicly funded but
+                        independent broadcasters, such as the BBC and PBS, aren't marked.
+                    </p>
+                    <p class="info-description">
+                        Switch to Images via the tab bar to browse a photo grid from the
+                        same sources. Tap an image to reveal the caption and article
+                        link. Adjust column density (1 / 3 / 5 / 9) using the Grid
+                        control in the header.
+                    </p>
+                    <p class="info-description">
+                        To install: on iOS, open in Safari → Share → Add to Home Screen.
+                        On Android, open in Chrome → menu → Add to Home Screen.
+                    </p>
+                    <div id="shortcuts-help">
+                        <p class="info-description">Desktop keyboard shortcuts:</p>
             <table
                 style="
                     margin-top: 10px;
@@ -3177,26 +3166,22 @@
                     >
                         ,
                     </td>
-                    <td style="padding: 5px 0">Sources</td>
+                    <td style="padding: 5px 0">Settings</td>
                 </tr>
             </table>
-            <hr
-                style="
-                    border: none;
-                    border-top: 1px solid var(--rule);
-                    margin: 20px 0 0;
-                "
-            />
-            <div id="info-description" style="margin-top: 16px">
-                Designed and built by
-                <a
-                    href="https://github.com/christophcunningham"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style="color: var(--ink); text-decoration: underline"
-                    >C. Cunningham</a
-                >, 2026.
-            </div>
+                    </div>
+                    <p class="info-description">
+                        Designed and built by
+                        <a
+                            href="https://github.com/christophcunningham"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style="color: var(--ink); text-decoration: underline"
+                            >C. Cunningham</a
+                        >, 2026.
+                    </p>
+                </div>
+            </details>
             <div id="info-updated"></div>
         </div>
 
@@ -3311,7 +3296,7 @@
                 {
                     id: "reuters",
                     name: "Reuters",
-                    url: "https://news.google.com/rss/search?q=when:7d+site:reuters.com&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://bsky.app/profile/reuters.com/rss",
                     home: "https://reuters.com",
                 },
                 {
@@ -3371,13 +3356,31 @@
                 {
                     id: "politico",
                     name: "Politico",
-                    url: "https://www.politico.com/rss/politicopicks.xml",
+                    url: "https://bsky.app/profile/politico.com/rss",
                     home: "https://politico.com",
                 },
                 {
                     id: "wsj",
                     name: "Wall Street Journal",
-                    url: "https://bsky.app/profile/wsj.com/rss",
+                    url: "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+                    home: "https://wsj.com",
+                },
+                {
+                    id: "wsj",
+                    name: "Wall Street Journal",
+                    url: "https://feeds.content.dowjones.io/public/rss/RSSUSnews",
+                    home: "https://wsj.com",
+                },
+                {
+                    id: "wsj",
+                    name: "Wall Street Journal",
+                    url: "https://feeds.content.dowjones.io/public/rss/socialpoliticsfeed",
+                    home: "https://wsj.com",
+                },
+                {
+                    id: "wsj",
+                    name: "Wall Street Journal",
+                    url: "https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness",
                     home: "https://wsj.com",
                 },
                 {
@@ -3479,13 +3482,13 @@
                 {
                     id: "bulwark",
                     name: "The Bulwark",
-                    url: "https://thebulwark.substack.com/feed",
+                    url: "https://www.thebulwark.com/feed",
                     home: "https://www.thebulwark.com",
                 },
                 {
                     id: "prospect",
                     name: "The American Prospect",
-                    url: "https://prospect.org/feed",
+                    url: "https://bsky.app/profile/prospect.org/rss",
                     home: "https://prospect.org",
                 },
                 {
@@ -3520,9 +3523,9 @@
                 },
                 {
                     id: "thecity",
-                    name: "The City",
-                    url: "https://www.thecity.nyc/feed/",
-                    home: "https://www.thecity.nyc",
+                    name: "The City Reporter",
+                    url: "https://bsky.app/profile/thecityreporter.nyc/rss",
+                    home: "https://www.thecityreporter.nyc",
                 },
                 {
                     id: "cbc",
@@ -3539,13 +3542,13 @@
                 {
                     id: "narwhal",
                     name: "The Narwhal",
-                    url: "https://thenarwhal.ca/feed/",
+                    url: "https://bsky.app/profile/thenarwhal.ca/rss",
                     home: "https://thenarwhal.ca",
                 },
                 {
                     id: "breach",
                     name: "The Breach",
-                    url: "https://breachmedia.ca/feed/",
+                    url: "https://bsky.app/profile/breachmedia.ca/rss",
                     home: "https://breachmedia.ca",
                 },
                 {
@@ -3599,7 +3602,7 @@
                 {
                     id: "arabnews",
                     name: "Arab News",
-                    url: "https://www.arabnews.com/rss.xml",
+                    url: "https://www.arabnews.pk/rss.xml",
                     home: "https://www.arabnews.com",
                 },
                 {
@@ -3635,7 +3638,7 @@
                 {
                     id: "hackernews",
                     name: "Hacker News",
-                    url: "https://news.ycombinator.com/rss",
+                    url: "https://hnrss.org/newest?points=100",
                     home: "https://news.ycombinator.com",
                 },
                 {
@@ -3647,13 +3650,13 @@
                 {
                     id: "dawn",
                     name: "Dawn",
-                    url: "https://www.dawn.com/feeds/home",
+                    url: "https://www.bing.com/news/search?q=site:www.dawn.com/news&format=rss&cc=us&qft=sortbydate%3d%221%22",
                     home: "https://dawn.com",
                 },
                 {
                     id: "restofworld",
                     name: "Rest of World",
-                    url: "https://restofworld.org/feed/latest",
+                    url: "https://bsky.app/profile/restofworld.org/rss",
                     home: "https://restofworld.org",
                 },
                 {
@@ -3671,7 +3674,7 @@
                 {
                     id: "hankyoreh",
                     name: "The Hankyoreh",
-                    url: "https://english.hani.co.kr/rss/english",
+                    url: "https://bsky.app/profile/hankyoreh.bsky.social/rss",
                     home: "https://english.hani.co.kr",
                 },
                 {
@@ -3695,13 +3698,13 @@
                 {
                     id: "lorienttoday",
                     name: "L'Orient Today",
-                    url: "https://news.google.com/rss/search?q=when:7d+site:today.lorientlejour.com&ceid=US:en&hl=en-US&gl=US",
+                    url: "https://www.bing.com/news/search?q=site:today.lorientlejour.com&format=rss&cc=us&qft=sortbydate%3d%221%22",
                     home: "https://today.lorientlejour.com",
                 },
                 {
                     id: "pbs",
                     name: "PBS NewsHour",
-                    url: "https://www.pbs.org/newshour/feeds/rss/headlines",
+                    url: "https://bsky.app/profile/pbsnews.org/rss",
                     home: "https://www.pbs.org/newshour",
                 },
                 {
@@ -3719,8 +3722,140 @@
                 {
                     id: "straitstimes",
                     name: "The Straits Times",
-                    url: "https://www.straitstimes.com/singapore/rss.xml",
+                    url: "https://www.straitstimes.com/news/singapore/rss.xml",
                     home: "https://www.straitstimes.com",
+                },
+                {
+                    id: "rt",
+                    name: "RT",
+                    url: "https://www.rt.com/rss/",
+                    home: "https://www.rt.com",
+                },
+                {
+                    id: "niemanlab",
+                    name: "Nieman Lab",
+                    url: "https://www.niemanlab.org/feed/",
+                    home: "https://www.niemanlab.org",
+                },
+                {
+                    id: "hewa",
+                    name: "Hewa Network",
+                    url: "https://bsky.app/profile/hewa.is/rss",
+                    home: "https://www.hewa.is",
+                },
+                {
+                    id: "businessinsider",
+                    name: "Business Insider",
+                    url: "https://feeds.businessinsider.com/custom/all",
+                    home: "https://www.businessinsider.com",
+                },
+                {
+                    id: "insideclimate",
+                    name: "Inside Climate News",
+                    url: "https://insideclimatenews.org/feed/",
+                    home: "https://insideclimatenews.org",
+                },
+                {
+                    id: "carbonbrief",
+                    name: "Carbon Brief",
+                    url: "https://www.carbonbrief.org/feed/",
+                    home: "https://www.carbonbrief.org",
+                },
+                {
+                    id: "grist",
+                    name: "Grist",
+                    url: "https://grist.org/feed/",
+                    home: "https://grist.org",
+                },
+                {
+                    id: "mongabay",
+                    name: "Mongabay",
+                    url: "https://news.mongabay.com/feed/",
+                    home: "https://news.mongabay.com",
+                },
+                {
+                    id: "kff",
+                    name: "KFF Health News",
+                    url: "https://kffhealthnews.org/feed/",
+                    home: "https://kffhealthnews.org",
+                },
+                {
+                    id: "healthpolicywatch",
+                    name: "Health Policy Watch",
+                    url: "https://healthpolicy-watch.news/feed/",
+                    home: "https://healthpolicy-watch.news",
+                },
+                {
+                    id: "stat",
+                    name: "STAT",
+                    url: "https://www.statnews.com/feed/",
+                    home: "https://www.statnews.com",
+                },
+                {
+                    id: "scroll",
+                    name: "Scroll.in",
+                    url: "https://feeds.feedburner.com/ScrollinArticles.rss",
+                    home: "https://scroll.in",
+                },
+                {
+                    id: "indianexpress",
+                    name: "The Indian Express",
+                    url: "https://indianexpress.com/section/india/feed/",
+                    home: "https://indianexpress.com",
+                },
+                {
+                    id: "thewire",
+                    name: "The Wire (India)",
+                    url: "https://cms.thewire.in/feed/",
+                    home: "https://thewire.in",
+                },
+                {
+                    id: "dailymaverick",
+                    name: "Daily Maverick",
+                    url: "https://www.dailymaverick.co.za/dmrss/",
+                    home: "https://www.dailymaverick.co.za",
+                },
+                {
+                    id: "premiumtimes",
+                    name: "Premium Times",
+                    url: "https://www.premiumtimesng.com/feed",
+                    home: "https://www.premiumtimesng.com",
+                },
+                {
+                    id: "africareport",
+                    name: "The Africa Report",
+                    url: "https://www.theafricareport.com/feed/",
+                    home: "https://www.theafricareport.com",
+                },
+                {
+                    id: "insightcrime",
+                    name: "InSight Crime",
+                    url: "https://bsky.app/profile/insightcrime.org/rss",
+                    home: "https://insightcrime.org",
+                },
+                {
+                    id: "batimes",
+                    name: "Buenos Aires Times",
+                    url: "https://www.batimes.com.ar/feed",
+                    home: "https://www.batimes.com.ar",
+                },
+                {
+                    id: "mercopress",
+                    name: "MercoPress",
+                    url: "https://www.bing.com/news/search?q=site:en.mercopress.com&format=rss&cc=us&qft=sortbydate%3d%221%22",
+                    home: "https://en.mercopress.com",
+                },
+                {
+                    id: "mexiconews",
+                    name: "Mexico News Daily",
+                    url: "https://mexiconewsdaily.com/feed/",
+                    home: "https://mexiconewsdaily.com",
+                },
+                {
+                    id: "newhumanitarian",
+                    name: "The New Humanitarian",
+                    url: "https://www.thenewhumanitarian.org/rss/all.xml",
+                    home: "https://www.thenewhumanitarian.org",
                 },
             ];
 
@@ -3737,6 +3872,17 @@
             const LAST_FETCH_KEY = "inked_last_fetch"; // time of last successful refresh
             const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
             const MAX_BYTES = 2 * 1024 * 1024; // 2MB
+
+            const MAX_PER_SOURCE = 50; // keeps the busiest outlets from crowding out the rest
+
+            // `arts` is sorted newest first
+            function capPerSource(arts) {
+                const counts = {};
+                return arts.filter((a) => {
+                    counts[a.sourceId] = (counts[a.sourceId] || 0) + 1;
+                    return counts[a.sourceId] <= MAX_PER_SOURCE;
+                });
+            }
 
             function saveCache(arts) {
                 // `arts` is sorted newest first. Serialise each article once and stop
@@ -3767,9 +3913,11 @@
                     const raw = localStorage.getItem(CACHE_KEY);
                     if (!raw) return [];
                     const cutoff = Date.now() - MAX_AGE_MS;
-                    return JSON.parse(raw)
-                        .map((a) => ({ ...a, pubDate: new Date(a.pubDate) }))
-                        .filter((a) => a.pubDate >= cutoff);
+                    return capPerSource(
+                        JSON.parse(raw)
+                            .map((a) => ({ ...a, pubDate: new Date(a.pubDate) }))
+                            .filter((a) => a.pubDate >= cutoff),
+                    );
                 } catch (e) {
                     return [];
                 }
@@ -3779,6 +3927,18 @@
 
             // Pre-populate from cache immediately so articles show on load
             articles = loadCache();
+
+            // Outlets run, funded or controlled by a government without independent editorial
+            // control, labelled wherever their stories appear. Based on the independent
+            // State Media Monitor (statemediamonitor.com) and published ownership.
+            // Publicly funded but independent broadcasters (BBC, PBS…) don't belong here.
+            const STATE_LINKED = {
+                rt: "Russia",
+                tehrantimes: "Iran",
+                arabnews: "Saudi Arabia",
+                aljazeera: "Qatar",
+                straitstimes: "Singapore",
+            };
 
             // Outlets known to be paywalled
             const PAYWALLED = new Set([
@@ -3791,7 +3951,37 @@
                 "foreignpol",
                 "ft",
                 "straitstimes",
+                "businessinsider",
+                "stat",
+                "africareport",
             ]);
+
+            // ── Archive links ───────────────────────────────────────────────────────────
+            // Archives file a page under its exact address, so the tracking tags feeds add
+            // (?mod=rss, ?utm_source=…) make an archived story look missing. Every
+            // PAYWALLED outlet identifies stories by path alone, so the whole query goes.
+            function cleanArticleUrl(link) {
+                try {
+                    const u = new URL(link);
+                    if (!/^https?:$/.test(u.protocol)) return null;
+                    // Posts and short links aren't the article's address, so no archive has them
+                    if (u.hostname === "bsky.app" || u.hostname === "on.wsj.com") return null;
+                    u.search = "";
+                    u.hash = "";
+                    return u.href;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function archiveLinksHtml(a) {
+                if (!a.isPaywalled) return "";
+                const url = cleanArticleUrl(a.link);
+                if (!url) return "";
+                const btn = (href, label) =>
+                    `<a class="article-archive" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+                return `<div class="article-archives">${btn("https://archive.ph/newest/" + url, "Archive")}${btn("https://web.archive.org/web/2/" + url, "Wayback")}</div>`;
+            }
 
             // Feeds that include full article text in RSS
             const FULL_TEXT_FEEDS = new Set([
@@ -3802,6 +3992,11 @@
                 "occrp",
                 "arst",
                 "savageminds",
+                "niemanlab",
+                "carbonbrief",
+                "grist",
+                "kff",
+                "thewire",
             ]);
 
             async function fetchFeed(feed, stats) {
@@ -3824,6 +4019,7 @@
                     if (data.status !== "ok") return [];
                     const now = Date.now();
                     const tenMonthsAgo = now - 300 * 24 * 60 * 60 * 1000;
+                    const seenTitles = new Set();
                     return (data.items || [])
                         .map((item) => {
                             // Validate date — reject anything unparseable rather than
@@ -3842,32 +4038,22 @@
                             ).trim();
                             // Strip any HTML tags from the title — some feeds (e.g. APOD) put raw HTML here
                             // Also strip trailing " - Source Name" appended by Google News proxies
-                            const cleanedTitle = feed.url.includes(
-                                "news.google.com",
-                            )
-                                ? stripHtml(rawTitle)
-                                      .replace(
-                                          /\s+[-–—]\s+(?:Reuters|L['']Orient Le Jour|L['']Orient Today|[A-Z][^-–—]{0,40})$/,
-                                          "",
-                                      )
-                                      .replace(
-                                          /^(?:Reuters|[A-Z][^:]{0,40}):\s+/,
-                                          "",
-                                      )
-                                      .trim()
-                                : feed.id === "wsj"
-                                  ? stripHtml(rawTitle)
-                                        .replace(/\s+on\s+wsj\.com\/\S*/i, "")
-                                        .trim()
-                                  : feed.id === "kyivindependent"
-                                    ? stripHtml(rawTitle)
-                                          .replace(
-                                              /\s+kyivindependent\.com\/\S*/i,
-                                              "",
-                                          )
-                                          .trim()
-                                    : stripHtml(rawTitle);
-                            const title = cleanedTitle;
+                            let title = stripHtml(rawTitle);
+                            if (feed.url.includes("news.google.com")) {
+                                title = title
+                                    .replace(/\s+[-–—]\s+(?:[a-z0-9-]+\.[a-z]{2,}|[A-Z][^-–—]{0,40})$/, "")
+                                    .trim();
+                            } else if (feed.url.includes("bsky.app")) {
+                                // Posts often end with the (shortened) link as text
+                                title = title
+                                    .replace(/\s*(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/\S*$/i, "")
+                                    // and some start with a flag emoji
+                                    .replace(/^[\p{Regional_Indicator}\s|]+/u, "")
+                                    .trim();
+                                // …and the same story is often posted more than once
+                                if (seenTitles.has(title)) return null;
+                                seenTitles.add(title);
+                            }
                             // Reject items whose title is empty or suspiciously short after stripping
                             if (!title || title.length < 4) return null;
                             // Filter Economist non-article entries (charts, cartoons, etc.)
@@ -3880,20 +4066,23 @@
                                 return null;
 
                             // ── Extract image URL ──────────────────────────────────────────────────
-                            const imageUrl = extractImage(item);
+                            const imageUrl = resizeImage(extractImage(item));
                             const imageCaption = extractCaption(item, title);
+                            const link = unwrapBingLink(item.link);
+                            // Sponsored posts (Premium Times files them under /promoted/)
+                            if (link && link.includes("/promoted/")) return null;
 
                             return {
                                 id:
                                     feed.id +
                                     "_" +
-                                    (item.link ||
+                                    (link ||
                                         title ||
                                         Math.random().toString(36)),
                                 sourceId: feed.id,
                                 sourceName: feed.name,
                                 title,
-                                link: item.link || "#",
+                                link: link || "#",
                                 pubDate,
                                 hasFullText: FULL_TEXT_FEEDS.has(feed.id),
                                 isPaywalled: PAYWALLED.has(feed.id),
@@ -3903,16 +4092,42 @@
                                 imageUrl,
                                 imageCaption,
                                 mediaCredit:
-                                    (
-                                        item.media_credit ||
-                                        item.dc_creator ||
-                                        ""
-                                    ).trim() || null,
+                                    (item.media_credit || "").trim() || null,
                             };
                         })
                         .filter((a) => a && a.title);
                 } catch {
                     return [];
+                }
+            }
+
+            // Bing News wraps each story in a redirect whose tracking id changes on every
+            // request; use the story's own address so it isn't added twice.
+            function unwrapBingLink(link) {
+                if (!link || !link.includes("bing.com/news/apiclick")) return link;
+                try {
+                    return new URL(decodeEntities(link)).searchParams.get("url") || link;
+                } catch (e) {
+                    return link;
+                }
+            }
+
+            // Some feeds only give a tiny thumbnail or a multi-megabyte original. Where the
+            // outlet's image server can resize, ask for a sensible width instead.
+            function resizeImage(src) {
+                try {
+                    const u = new URL(src);
+                    if (u.hostname === "ichef.bbci.co.uk") {
+                        u.pathname = u.pathname.replace("/standard/240/", "/standard/1024/");
+                    } else if (u.hostname === "i.insider.com") {
+                        u.searchParams.set("width", "1200");
+                    } else if (u.hostname === "img.semafor.com") {
+                        u.searchParams.set("w", "1200");
+                        u.searchParams.set("auto", "format");
+                    }
+                    return u.href;
+                } catch (e) {
+                    return src;
                 }
             }
 
@@ -3926,10 +4141,8 @@
                     return item.enclosure.url;
                 }
                 // 2. media:content / media:thumbnail (common in news RSS)
-                if (item.media_content && item.media_content.url)
-                    return item.media_content.url;
-                if (item.media_thumbnail && item.media_thumbnail.url)
-                    return item.media_thumbnail.url;
+                if (item.media_content) return item.media_content;
+                if (item.media_thumbnail) return item.media_thumbnail;
                 // 3. Scan raw content/description for first <img src="...">
                 const html = item.content || item.description || "";
                 const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -3958,7 +4171,7 @@
             // Proxy-based sources (Google News, Bluesky) tend to be slower hops than
             // direct RSS — their requests are queued after the direct feeds.
             const SLOW_PROXY_FEEDS = FEEDS.filter(
-                (f) => f.url.includes("news.google.com") || f.url.includes("bsky.app"),
+                (f) => f.url.includes("bing.com") || f.url.includes("bsky.app"),
             );
             const FAST_DIRECT_FEEDS = FEEDS.filter(
                 (f) => !SLOW_PROXY_FEEDS.includes(f),
@@ -4018,20 +4231,31 @@
             // Merge freshly-fetched articles into the existing set, re-sort and re-render.
             function mergeAndRender(raw) {
                 const existingMap = new Map(articles.map((a) => [a.id, a]));
-                const added = [];
+                let added = [];
+                let newPhotos = false;
                 raw.forEach((a) => {
                     if (!existingMap.has(a.id)) {
                         existingMap.set(a.id, a);
                         added.push(a);
+                    } else if (a.imageUrl && a.imageUrl !== existingMap.get(a.id).imageUrl) {
+                        // Already saved, but without this photo
+                        const { imageUrl, imageCaption, mediaCredit } = a;
+                        Object.assign(existingMap.get(a.id), { imageUrl, imageCaption, mediaCredit });
+                        newPhotos = true;
+                        cacheDirty = true;
                     }
                 });
                 const firstPaint = !document.querySelector("#feed-list .article");
                 lastUpdated = new Date();
-                if (!added.length && !firstPaint) return;
 
-                articles = [...existingMap.values()].sort(
-                    (a, b) => b.pubDate - a.pubDate,
+                // Feeds resend stories past the cap every time; those aren't new
+                const kept = capPerSource(
+                    [...existingMap.values()].sort((a, b) => b.pubDate - a.pubDate),
                 );
+                const keptIds = new Set(kept.map((a) => a.id));
+                added = added.filter((a) => keptIds.has(a.id));
+                if (!added.length && !newPhotos && !firstPaint) return;
+                articles = kept;
                 cacheDirty = true;
 
                 buildSourceBar();
@@ -4055,7 +4279,7 @@
                 // (i.e. not scrolled into the grid yet)
                 if (
                     activeTab === "images" &&
-                    added.length &&
+                    (added.length || newPhotos) &&
                     document.getElementById("images-view").scrollTop < 100
                 ) {
                     renderPhotos();
@@ -4100,9 +4324,13 @@
                 const btn = document.getElementById("refresh-btn");
                 btn.classList.add("spinning");
                 const stats = { reached: 0 };
+                const loadedIds = new Set();
                 const feeds = [...FAST_DIRECT_FEEDS, ...SLOW_PROXY_FEEDS];
                 refreshInFlight = Promise.allSettled(
-                    feeds.map((f) => fetchFeed(f, stats).then(queueArticles)),
+                    feeds.map((f) => fetchFeed(f, stats).then((items) => {
+                        if (items.length) loadedIds.add(f.id);
+                        queueArticles(items);
+                    })),
                 ).then(() => {
                     try {
                         flushArticles();
@@ -4113,6 +4341,8 @@
                             } catch (e) {}
                         }
                         setConnectionState(stats.reached > 0);
+                        // On a poor connection misses say nothing about the sources
+                        if (stats.reached > feeds.length * 0.8) recordSourceStatus(loadedIds);
                     } finally {
                         btn.classList.remove("spinning");
                         refreshInFlight = null;
@@ -4271,138 +4501,95 @@
                 semafor: { flag: "🇺🇸", geo: "US" },
                 register: { flag: "🇬🇧", geo: "UK" },
                 straitstimes: { flag: "🇸🇬", geo: "SG" },
+                rt: { flag: "🇷🇺", geo: "RU" },
+                niemanlab: { flag: "🇺🇸", geo: "US" },
+                hewa: { flag: "🇮🇸", geo: "IS" },
+                businessinsider: { flag: "🇺🇸", geo: "US" },
+                insideclimate: { flag: "🇺🇸", geo: "US" },
+                carbonbrief: { flag: "🇬🇧", geo: "UK" },
+                grist: { flag: "🇺🇸", geo: "US" },
+                mongabay: { flag: "🌐", geo: "INTL" },
+                kff: { flag: "🇺🇸", geo: "US" },
+                healthpolicywatch: { flag: "🌐", geo: "INTL" },
+                stat: { flag: "🇺🇸", geo: "US" },
+                scroll: { flag: "🇮🇳", geo: "IN" },
+                indianexpress: { flag: "🇮🇳", geo: "IN" },
+                thewire: { flag: "🇮🇳", geo: "IN" },
+                dailymaverick: { flag: "🇿🇦", geo: "ZA" },
+                premiumtimes: { flag: "🇳🇬", geo: "NG" },
+                africareport: { flag: "🌍", geo: "AFR" },
+                insightcrime: { flag: "🌎", geo: "LATAM" },
+                batimes: { flag: "🇦🇷", geo: "AR" },
+                mercopress: { flag: "🇺🇾", geo: "UY" },
+                mexiconews: { flag: "🇲🇽", geo: "MX" },
+                newhumanitarian: { flag: "🌐", geo: "INTL" },
             };
 
             // ── Source metadata: region + theme tags for info page filtering ──────────────
             // regions: americas | europe | middleeast | asia | global
-            // themes:  politics | tech | science | war
+            // themes drive the topic tabs in the feed header.
+            // themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
             const SOURCE_META = {
-                // Wire — primary reporting, broadcast/agency
-                ap: { regions: ["global"], themes: ["wire"] },
-                reuters: { regions: ["global"], themes: ["wire"] },
-                bbc: { regions: ["europe"], themes: ["wire"] },
-                bbc_sci: {
-                    regions: ["europe"],
-                    themes: ["wire", "techscience"],
-                },
-                aljazeera: { regions: ["global"], themes: ["wire", "war"] },
-                dw: { regions: ["europe"], themes: ["wire"] },
-                france24: { regions: ["europe"], themes: ["wire"] },
-                lemonde: { regions: ["europe"], themes: ["newspapers"] },
-                cbc: { regions: ["americas"], themes: ["wire"] },
-                pbs: { regions: ["americas"], themes: ["wire", "uspolitics"] },
-                // World — global perspective, analysis, not print
-                globalvoices: {
-                    regions: ["global"],
-                    themes: ["world", "investigations"],
-                },
-                semafor: {
-                    regions: ["americas"],
-                    themes: ["world", "business"],
-                },
-                bellingcat: {
-                    regions: ["global"],
-                    themes: ["world", "investigations", "war"],
-                },
-                foreignpol: { regions: ["americas"], themes: ["world", "war"] },
-                foreignaff: { regions: ["americas"], themes: ["world", "war"] },
-                economist: {
-                    regions: ["europe"],
-                    themes: ["world", "business", "newspapers"],
-                },
+                ap: { regions: ["global"], themes: ["headlines", "world"] },
+                reuters: { regions: ["global"], themes: ["headlines", "world", "business"] },
+                bbc: { regions: ["europe"], themes: ["headlines", "world"] },
+                bbc_sci: { regions: ["europe"], themes: ["techscience"] },
+                aljazeera: { regions: ["global"], themes: ["headlines", "world"] },
+                dw: { regions: ["europe"], themes: ["headlines", "world"] },
+                france24: { regions: ["europe"], themes: ["headlines", "world"] },
+                lemonde: { regions: ["europe"], themes: ["world"] },
+                cbc: { regions: ["americas"], themes: ["headlines", "world"] },
+                pbs: { regions: ["americas"], themes: ["headlines", "us"] },
+                globalvoices: { regions: ["global"], themes: ["world", "investigations"] },
+                semafor: { regions: ["americas"], themes: ["world", "business"] },
+                bellingcat: { regions: ["global"], themes: ["world", "war", "investigations"] },
+                foreignpol: { regions: ["americas"], themes: ["world"] },
+                foreignaff: { regions: ["americas"], themes: ["world"] },
+                economist: { regions: ["europe"], themes: ["world", "business"] },
                 arabnews: { regions: ["middleeast"], themes: ["world"] },
-                mee: { regions: ["middleeast"], themes: ["world", "war"] },
+                mee: { regions: ["middleeast"], themes: ["world"] },
                 tehrantimes: { regions: ["middleeast"], themes: ["world"] },
-                restofworld: {
-                    regions: ["global"],
-                    themes: ["world", "techscience", "business"],
-                },
-                occrp: {
-                    regions: ["europe"],
-                    themes: ["world", "investigations", "war"],
-                },
+                restofworld: { regions: ["global"], themes: ["world", "techscience", "business"] },
+                occrp: { regions: ["europe"], themes: ["world", "investigations"] },
                 isw: { regions: ["americas"], themes: ["world", "war"] },
-                kyivindependent: {
-                    regions: ["europe"],
-                    themes: ["world", "war", "investigations"],
-                },
+                kyivindependent: { regions: ["europe"], themes: ["world", "war", "investigations"] },
                 defenseone: { regions: ["americas"], themes: ["world", "war"] },
                 latam21: { regions: ["americas"], themes: ["world"] },
-                madamasr: {
-                    regions: ["middleeast"],
-                    themes: ["world", "investigations"],
-                },
+                madamasr: { regions: ["middleeast"], themes: ["world", "investigations"] },
                 lorienttoday: { regions: ["middleeast"], themes: ["world"] },
-                diem25: { regions: ["europe"], themes: ["world"] },
-                novara: { regions: ["europe"], themes: ["world"] },
+                diem25: { regions: ["europe"], themes: ["opinion"] },
+                novara: { regions: ["europe"], themes: ["opinion"] },
                 cdt: { regions: ["asia"], themes: ["world"] },
-                // US Politics
-                politico: { regions: ["americas"], themes: ["uspolitics"] },
-                thehill: { regions: ["americas"], themes: ["uspolitics"] },
-                bulwark: { regions: ["americas"], themes: ["uspolitics"] },
-                prospect: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations"],
-                },
-                nation: { regions: ["americas"], themes: ["uspolitics"] },
-                npr: { regions: ["americas"], themes: ["uspolitics"] },
-                unusualwhales: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "business"],
-                },
-                hellgate: { regions: ["americas"], themes: ["uspolitics"] },
-                thecity: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations"],
-                },
-                savageminds: { regions: ["americas"], themes: ["uspolitics"] },
-                dropsite: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations", "war"],
-                },
-                nyt: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "newspapers"],
-                },
-                // Newspapers — legacy print, general coverage
-                guardian: { regions: ["europe"], themes: ["newspapers"] },
-                wsj: {
-                    regions: ["americas"],
-                    themes: ["newspapers", "business"],
-                },
-                ft: { regions: ["europe"], themes: ["newspapers", "business"] },
-                elpais: { regions: ["europe"], themes: ["newspapers"] },
-                spiegel: { regions: ["europe"], themes: ["newspapers"] },
-                globemail: { regions: ["americas"], themes: ["newspapers"] },
-                straitstimes: {
-                    regions: ["asia"],
-                    themes: ["newspapers", "business"],
-                },
-                hankyoreh: { regions: ["asia"], themes: ["newspapers"] },
-                dawn: { regions: ["asia"], themes: ["newspapers"] },
-                saharareporters: {
-                    regions: ["global"],
-                    themes: ["newspapers", "investigations"],
-                },
-                japantimes: { regions: ["asia"], themes: ["newspapers"] },
-                scmp: { regions: ["asia"], themes: ["newspapers", "business"] },
-                newyorker: { regions: ["americas"], themes: ["newspapers"] },
-                // Investigations
-                propublica: {
-                    regions: ["americas"],
-                    themes: ["investigations"],
-                },
-                intercept: {
-                    regions: ["americas"],
-                    themes: ["investigations", "war"],
-                },
-                narwhal: { regions: ["americas"], themes: ["investigations"] },
-                breach: { regions: ["americas"], themes: ["investigations"] },
-                media404: {
-                    regions: ["americas"],
-                    themes: ["investigations", "techscience"],
-                },
-                // Tech & Science
+                politico: { regions: ["americas"], themes: ["us"] },
+                thehill: { regions: ["americas"], themes: ["us"] },
+                bulwark: { regions: ["americas"], themes: ["us", "opinion"] },
+                prospect: { regions: ["americas"], themes: ["us", "opinion", "investigations"] },
+                nation: { regions: ["americas"], themes: ["us", "opinion"] },
+                npr: { regions: ["americas"], themes: ["headlines", "us"] },
+                unusualwhales: { regions: ["americas"], themes: ["us", "business"] },
+                hellgate: { regions: ["americas"], themes: ["us"] },
+                thecity: { regions: ["americas"], themes: ["us", "investigations"] },
+                savageminds: { regions: ["americas"], themes: ["opinion"] },
+                dropsite: { regions: ["americas"], themes: ["world", "us", "investigations"] },
+                nyt: { regions: ["americas"], themes: ["headlines", "us"] },
+                guardian: { regions: ["europe"], themes: ["headlines", "world"] },
+                wsj: { regions: ["americas"], themes: ["headlines", "us", "business"] },
+                ft: { regions: ["europe"], themes: ["world", "business"] },
+                elpais: { regions: ["europe"], themes: ["world"] },
+                spiegel: { regions: ["europe"], themes: ["world"] },
+                globemail: { regions: ["americas"], themes: ["world"] },
+                straitstimes: { regions: ["asia"], themes: ["world", "business"] },
+                hankyoreh: { regions: ["asia"], themes: ["world"] },
+                dawn: { regions: ["asia"], themes: ["world"] },
+                saharareporters: { regions: ["global"], themes: ["world", "investigations"] },
+                japantimes: { regions: ["asia"], themes: ["world"] },
+                scmp: { regions: ["asia"], themes: ["world", "business"] },
+                newyorker: { regions: ["americas"], themes: ["us"] },
+                propublica: { regions: ["americas"], themes: ["us", "investigations"] },
+                intercept: { regions: ["americas"], themes: ["us", "investigations"] },
+                narwhal: { regions: ["americas"], themes: ["world", "investigations", "climatehealth"] },
+                breach: { regions: ["americas"], themes: ["world", "investigations"] },
+                media404: { regions: ["americas"], themes: ["techscience", "investigations"] },
                 arst: { regions: ["americas"], themes: ["techscience"] },
                 mittr: { regions: ["americas"], themes: ["techscience"] },
                 newscientist: { regions: ["europe"], themes: ["techscience"] },
@@ -4410,6 +4597,28 @@
                 nasa: { regions: ["americas"], themes: ["techscience"] },
                 hackernews: { regions: ["americas"], themes: ["techscience"] },
                 register: { regions: ["europe"], themes: ["techscience"] },
+                niemanlab: { regions: ["americas"], themes: ["techscience"] },
+                hewa: { regions: ["global"], themes: ["world", "investigations"] },
+                businessinsider: { regions: ["americas"], themes: ["business"] },
+                rt: { regions: ["europe"], themes: ["world"] },
+                insideclimate: { regions: ["americas"], themes: ["climatehealth", "investigations"] },
+                carbonbrief: { regions: ["europe"], themes: ["climatehealth", "techscience"] },
+                grist: { regions: ["americas"], themes: ["climatehealth"] },
+                mongabay: { regions: ["global"], themes: ["climatehealth", "world"] },
+                kff: { regions: ["americas"], themes: ["climatehealth", "us"] },
+                healthpolicywatch: { regions: ["global"], themes: ["climatehealth", "world"] },
+                stat: { regions: ["americas"], themes: ["climatehealth", "techscience", "business"] },
+                scroll: { regions: ["asia"], themes: ["world"] },
+                indianexpress: { regions: ["asia"], themes: ["world"] },
+                thewire: { regions: ["asia"], themes: ["world"] },
+                dailymaverick: { regions: ["global"], themes: ["world", "investigations"] },
+                premiumtimes: { regions: ["global"], themes: ["world", "investigations"] },
+                africareport: { regions: ["global"], themes: ["world", "business"] },
+                insightcrime: { regions: ["americas"], themes: ["world", "investigations"] },
+                batimes: { regions: ["americas"], themes: ["world"] },
+                mercopress: { regions: ["americas"], themes: ["world"] },
+                mexiconews: { regions: ["americas"], themes: ["world"] },
+                newhumanitarian: { regions: ["global"], themes: ["world", "war"] },
             };
 
             // ── Disabled sources (persisted in localStorage) ─────────────────────────────
@@ -4424,8 +4633,7 @@
                 }
             }
 
-            function saveDisabled(set) {
-                // Only persist manual toggles, not theme-driven disables
+            function saveDisabled() {
                 try {
                     localStorage.setItem(
                         DISABLED_KEY,
@@ -4435,103 +4643,104 @@
             }
 
             let manualDisabledSources = loadDisabled();
-            // disabledSources = union of manual + theme — rebuilt after theme filter is initialised below
-            let disabledSources = new Set(manualDisabledSources);
-            // Sources disabled purely by theme filter
-            let themeDisabledSources = new Set();
 
+            // Shown in the feed: switched on in Settings, and part of the chosen topic
             function isEnabled(sourceId) {
-                return !disabledSources.has(sourceId);
+                if (manualDisabledSources.has(sourceId)) return false;
+                if (!themeFilter) return true;
+                return ((SOURCE_META[sourceId] || {}).themes || []).includes(themeFilter);
             }
 
-            function toggleSource(sourceId) {
-                if (manualDisabledSources.has(sourceId)) {
-                    manualDisabledSources.delete(sourceId);
-                    // Only re-enable in combined set if not theme-disabled
-                    if (!themeDisabledSources.has(sourceId))
-                        disabledSources.delete(sourceId);
-                } else {
-                    manualDisabledSources.add(sourceId);
-                    disabledSources.add(sourceId);
-                }
-                saveDisabled(disabledSources);
-                updateToggleBtn();
+            // Redraw the feed after sources are switched on or off, or the topic changes
+            function refreshVisibleSources() {
+                if (activeFilter && !isEnabled(activeFilter)) activeFilter = null;
                 buildSourceBar();
                 render();
+                updateTickerCounts();
                 if (activeTab === "images") renderPhotos();
+            }
+
+            function sourceIds() {
+                return [...new Set(FEEDS.map((f) => f.id))];
+            }
+
+            function setSourcesEnabled(ids, enable) {
+                ids.forEach((id) => {
+                    if (enable) manualDisabledSources.delete(id);
+                    else manualDisabledSources.add(id);
+                });
+                saveDisabled();
+                syncSourceRows();
+                refreshVisibleSources();
             }
 
             function toggleAllSources() {
-                const seen = new Set();
-                const uniqueIds = FEEDS.filter((f) => {
-                    if (seen.has(f.id)) return false;
-                    seen.add(f.id);
-                    return true;
-                }).map((f) => f.id);
-                // Only consider sources visible in the current filtered list
-                const visibleIds = uniqueIds.filter((id) => {
-                    const meta = SOURCE_META[id] || { themes: [] };
-                    return (
-                        !infoThemeFilter ||
-                        meta.themes.includes(infoThemeFilter)
-                    );
-                });
-                const allEnabled = visibleIds.every(
-                    (id) => !manualDisabledSources.has(id),
-                );
-                if (allEnabled) {
-                    visibleIds.forEach((id) => {
-                        manualDisabledSources.add(id);
-                        disabledSources.add(id);
-                    });
-                } else {
-                    visibleIds.forEach((id) => {
-                        manualDisabledSources.delete(id);
-                        if (!themeDisabledSources.has(id))
-                            disabledSources.delete(id);
-                    });
-                }
-                saveDisabled(disabledSources);
-                updateToggleBtn();
-                document.querySelectorAll(".source-entry").forEach((row) => {
-                    const id = row.dataset.sourceId;
-                    const cb = row.querySelector(".source-entry-check");
-                    if (id) {
-                        const enabled = !manualDisabledSources.has(id);
-                        if (cb) cb.checked = enabled;
-                        row.classList.toggle("disabled", !enabled);
-                    }
-                });
-                buildSourceBar();
-                render();
-                if (activeTab === "images") renderPhotos();
+                const ids = sourceIds();
+                setSourcesEnabled(ids, ids.some((id) => manualDisabledSources.has(id)));
             }
 
-            function updateToggleBtn() {
-                const btn = document.getElementById("sources-toggle-btn");
-                if (!btn) return;
-                const seen = new Set();
-                const uniqueIds = FEEDS.filter((f) => {
-                    if (seen.has(f.id)) return false;
-                    seen.add(f.id);
-                    return true;
-                }).map((f) => f.id);
-                const visibleIds = uniqueIds.filter((id) => {
-                    const meta = SOURCE_META[id] || { themes: [] };
-                    return (
-                        !infoThemeFilter ||
-                        meta.themes.includes(infoThemeFilter)
-                    );
+            // Bring the Settings rows, summary line and button in step with what's switched on
+            function syncSourceRows() {
+                document.querySelectorAll(".source-entry").forEach((row) => {
+                    const enabled = !manualDisabledSources.has(row.dataset.sourceId);
+                    row.classList.toggle("disabled", !enabled);
+                    row.querySelector(".source-entry-check").checked = enabled;
                 });
-                const allEnabled = visibleIds.every(
-                    (id) => !manualDisabledSources.has(id),
+                const ids = sourceIds();
+                const on = ids.filter((id) => !manualDisabledSources.has(id));
+                const failing = on.filter(isNotLoading).length;
+                document.getElementById("sources-summary").innerHTML =
+                    `${on.length} of ${ids.length} on` +
+                    (failing ? ` · <span class="source-failing">${failing} not loading</span>` : "");
+                document.getElementById("sources-toggle-btn").textContent =
+                    on.length === ids.length ? "Deselect All" : "Select All";
+            }
+
+            // ── Source status ─────────────────────────────────────────────────────────────
+            // Remembers when each source last returned stories. A single miss is common, so
+            // a source is only marked after several misses in a row over a while.
+            const SOURCE_STATUS_KEY = "inked_source_status";
+            const FAILING_AFTER_MISSES = 3;
+            const FAILING_AFTER_MS = 30 * 60 * 1000;
+            let sourceStatus = {};
+            try {
+                sourceStatus = JSON.parse(localStorage.getItem(SOURCE_STATUS_KEY)) || {};
+            } catch (e) {}
+
+            function recordSourceStatus(loadedIds) {
+                const now = Date.now();
+                const next = {};
+                sourceIds().forEach((id) => {
+                    const prev = sourceStatus[id] || {};
+                    next[id] = loadedIds.has(id)
+                        ? { lastOk: now }
+                        : {
+                              lastOk: prev.lastOk,
+                              misses: (prev.misses || 0) + 1,
+                              failingSince: prev.failingSince || now,
+                          };
+                });
+                sourceStatus = next;
+                try {
+                    localStorage.setItem(SOURCE_STATUS_KEY, JSON.stringify(sourceStatus));
+                } catch (e) {}
+                buildInfoPanel();
+            }
+
+            function isNotLoading(id) {
+                const st = sourceStatus[id];
+                return (
+                    !!st &&
+                    st.misses >= FAILING_AFTER_MISSES &&
+                    Date.now() - st.failingSince >= FAILING_AFTER_MS
                 );
-                btn.textContent = allEnabled ? "Deselect All" : "Select All";
             }
 
             function buildInfoPanel() {
                 const list = document.getElementById("sources-list");
                 list.innerHTML = "";
+                const counts = {};
+                articles.forEach((a) => (counts[a.sourceId] = (counts[a.sourceId] || 0) + 1));
                 const seen = new Set();
                 const sortKey = (name) => name.replace(/^the\s+/i, "");
                 const sorted = [...FEEDS].sort((a, b) =>
@@ -4540,70 +4749,70 @@
                 sorted.forEach((feed) => {
                     if (seen.has(feed.id)) return;
                     seen.add(feed.id);
-                    const count = articles.filter(
-                        (a) => a.sourceId === feed.id,
-                    ).length;
-                    const enabled = !manualDisabledSources.has(feed.id);
+                    const count = counts[feed.id] || 0;
                     const geo = SOURCE_GEO[feed.id] || { flag: "", geo: "" };
+                    const failing = isNotLoading(feed.id);
 
+                    // The whole row is the on/off switch; only the arrow opens the website
                     const el = document.createElement("div");
-                    el.className =
-                        "source-entry" + (enabled ? "" : " disabled");
+                    el.className = "source-entry";
                     el.dataset.sourceId = feed.id;
 
-                    // Name (links to homepage, stops propagation so row click doesn't fire)
-                    const nameEl = document.createElement("a");
+                    const nameEl = document.createElement("span");
                     nameEl.className = "source-entry-name";
-                    nameEl.href = feed.home;
-                    nameEl.target = "_blank";
-                    nameEl.rel = "noopener noreferrer";
                     nameEl.textContent = feed.name;
-                    nameEl.addEventListener("click", (e) =>
-                        e.stopPropagation(),
-                    );
+                    const notes = [];
+                    if (STATE_LINKED[feed.id]) notes.push("State-linked: " + STATE_LINKED[feed.id]);
+                    if (failing) {
+                        const lastOk = sourceStatus[feed.id].lastOk;
+                        notes.push(
+                            lastOk
+                                ? "Last loaded " + formatAge(new Date(lastOk))
+                                : "Hasn't loaded on this device",
+                        );
+                    }
+                    notes.forEach((text) => {
+                        const note = document.createElement("span");
+                        note.className = "source-entry-note";
+                        note.textContent = text;
+                        nameEl.appendChild(note);
+                    });
 
-                    // Geo tag
                     const geoEl = document.createElement("span");
                     geoEl.className = "source-entry-geo";
-                    geoEl.textContent = geo.flag
-                        ? `${geo.flag} ${geo.geo}`
-                        : "";
+                    geoEl.textContent = geo.flag ? `${geo.flag} ${geo.geo}` : "";
 
-                    // Article count
                     const countEl = document.createElement("span");
-                    countEl.className = "source-entry-count";
-                    countEl.textContent = count || "—";
+                    countEl.className = "source-entry-count" + (failing ? " source-failing" : "");
+                    countEl.textContent = failing
+                        ? "Not loading"
+                        : count
+                          ? count + (count === 1 ? " story" : " stories")
+                          : "No stories";
 
-                    // Checkbox
+                    const siteEl = document.createElement("a");
+                    siteEl.className = "source-entry-site";
+                    siteEl.href = feed.home;
+                    siteEl.target = "_blank";
+                    siteEl.rel = "noopener noreferrer";
+                    siteEl.title = "Open website";
+                    siteEl.setAttribute("aria-label", "Open the " + feed.name + " website");
+                    siteEl.textContent = "↗";
+                    siteEl.addEventListener("click", (e) => e.stopPropagation());
+
                     const cb = document.createElement("input");
                     cb.type = "checkbox";
                     cb.className = "source-entry-check";
-                    cb.checked = enabled;
+                    cb.setAttribute("aria-label", "Show " + feed.name);
                     cb.addEventListener("click", (e) => e.stopPropagation());
-                    cb.addEventListener("change", () => {
-                        el.classList.toggle("disabled", !cb.checked);
-                        toggleSource(feed.id);
-                    });
+                    cb.addEventListener("change", () => setSourcesEnabled([feed.id], cb.checked));
+                    el.addEventListener("click", () => cb.click());
 
-                    // Row click toggles too
-                    el.addEventListener("click", () => {
-                        cb.checked = !cb.checked;
-                        el.classList.toggle("disabled", !cb.checked);
-                        toggleSource(feed.id);
-                    });
-
-                    const leftGroup = document.createElement("div");
-                    leftGroup.className = "source-entry-left";
-                    leftGroup.appendChild(nameEl);
-                    leftGroup.appendChild(geoEl);
-
-                    el.appendChild(leftGroup);
-                    el.appendChild(countEl);
-                    el.appendChild(cb);
+                    el.append(nameEl, geoEl, countEl, siteEl, cb);
                     list.appendChild(el);
                 });
 
-                updateToggleBtn();
+                syncSourceRows();
 
                 if (lastUpdated) {
                     document.getElementById("info-updated").textContent =
@@ -4615,7 +4824,7 @@
                 }
             }
 
-            // ── Info page theme filter state ─────────────────────────────────────────────
+            // ── Topic filter (tabs in the feed header) ─────────────────────────────────────────────
             const THEME_KEY = "inked_theme_filter";
 
             // ── Page color theme ──────────────────────────────────────────────────────────
@@ -4635,7 +4844,7 @@
             }
             // Title bar color (installed apps) and phone browser bar tint. Matches the
             // page background; the Images tab is always dark.
-            const TITLE_BAR_COLORS = { light: "#e8e6e3", dark: "#2b2828", warm: "#f3cbb0" };
+            const TITLE_BAR_COLORS = { light: "#e8e6e3", dark: "#2b2828", warm: "#f3cbb0", green: "#d3dec6" };
             function syncTitleBarColor() {
                 const onImages = document.getElementById("images-view")?.classList.contains("active");
                 const theme = document.documentElement.getAttribute("data-color-theme") || "light";
@@ -4646,12 +4855,14 @@
             function applyColorTheme(theme) {
                 document.documentElement.setAttribute("data-color-theme", theme === "light" ? "" : theme);
                 syncTitleBarColor();
-                ["light", "dark", "warm"].forEach((t) => {
+                ["light", "dark", "warm", "green"].forEach((t) => {
                     const tile = document.getElementById("color-tile-" + t);
                     if (!tile) return;
                     const rect = tile.querySelector("rect");
                     if (!rect) return;
                     const isActive = t === theme;
+                    tile.classList.toggle("active", isActive);
+                    tile.setAttribute("aria-pressed", String(isActive));
                     rect.style.stroke = isActive ? "var(--ink)" : "var(--rule-heavy)";
                     rect.style.strokeWidth = isActive ? "1.5" : "1";
                 });
@@ -4761,88 +4972,32 @@
                 } catch {}
             }
 
-            // Sources disabled purely by theme filter (not by manual toggle)
-            // (declared at top of disabled sources section)
+            let themeFilter = loadThemeFilter();
+            // A saved topic that no longer exists would empty the feed
+            if (!document.querySelector(`.theme-tab[data-theme="${CSS.escape(themeFilter)}"]`)) themeFilter = "";
 
-            let infoThemeFilter = loadThemeFilter();
-
-            // Re-apply saved theme filter on load — must run after FEEDS, SOURCE_META, and all sets are declared
-            if (infoThemeFilter) {
-                const seen = new Set();
-                FEEDS.forEach((f) => {
-                    if (seen.has(f.id)) return;
-                    seen.add(f.id);
-                    const meta = SOURCE_META[f.id] || { themes: [] };
-                    if (
-                        !meta.themes.includes(infoThemeFilter) &&
-                        !manualDisabledSources.has(f.id)
-                    ) {
-                        disabledSources.add(f.id);
-                        themeDisabledSources.add(f.id);
+            function syncThemeTabs() {
+                document.querySelectorAll(".theme-tab").forEach((tab) => {
+                    const active = tab.dataset.theme === themeFilter;
+                    tab.classList.toggle("active", active);
+                    tab.setAttribute("aria-pressed", String(active));
+                    if (active) {
+                        const bar = tab.parentElement;
+                        const left = tab.offsetLeft - bar.offsetLeft;
+                        if (left < bar.scrollLeft || left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
+                            bar.scrollLeft = left - 40;
                     }
                 });
             }
+            syncThemeTabs();
 
-            function applyThemeFilter(theme) {
-                infoThemeFilter = theme;
-                saveThemeFilter(theme);
-
-                // Restore sources that were only theme-disabled
-                themeDisabledSources.forEach((id) => {
-                    if (!manualDisabledSources.has(id))
-                        disabledSources.delete(id);
-                });
-                themeDisabledSources.clear();
-
-                if (theme) {
-                    // Disable sources not matching the theme
-                    const seen = new Set();
-                    FEEDS.forEach((f) => {
-                        if (seen.has(f.id)) return;
-                        seen.add(f.id);
-                        const meta = SOURCE_META[f.id] || { themes: [] };
-                        if (
-                            !meta.themes.includes(theme) &&
-                            !manualDisabledSources.has(f.id)
-                        ) {
-                            disabledSources.add(f.id);
-                            themeDisabledSources.add(f.id);
-                        }
-                    });
-                }
-
-                saveDisabled(disabledSources);
-                buildSourceBar();
-                render();
-                if (activeTab === "images") renderPhotos();
-            }
-
-            function setThemeFilter(btn, val) {
-                // Toggle: clicking the active filter deselects it (back to All)
-                const newVal = val === infoThemeFilter ? "" : val;
-                document
-                    .querySelectorAll("#info-filter-theme .info-filter-btn")
-                    .forEach((b) => b.classList.remove("active"));
-                if (newVal === "") {
-                    // Activate the "All" button
-                    const allBtn = document.querySelector("#info-filter-theme .info-filter-btn[data-theme='']");
-                    if (allBtn) allBtn.classList.add("active");
-                } else {
-                    btn.classList.add("active");
-                }
-                applyThemeFilter(newVal);
-                filterSourcesList();
-            }
-
-            function filterSourcesList() {
-                document.querySelectorAll(".source-entry").forEach((row) => {
-                    const id = row.dataset.sourceId;
-                    const meta = SOURCE_META[id] || { themes: [] };
-                    const themeOk =
-                        !infoThemeFilter ||
-                        meta.themes.includes(infoThemeFilter);
-                    row.style.display = themeOk ? "" : "none";
-                });
+            function setThemeFilter(theme) {
+                // Tapping the active topic again goes back to all of them
+                themeFilter = theme === themeFilter ? "" : theme;
+                saveThemeFilter(themeFilter);
+                syncThemeTabs();
+                refreshVisibleSources();
+                if (!activeFilter) document.getElementById("source-bar").scrollLeft = 0;
             }
 
             function toggleInfo() {
@@ -4873,16 +5028,6 @@
                 document.getElementById("refresh-btn") &&
                     (document.getElementById("refresh-btn").style.display =
                         "none");
-                // Restore active theme chip to match persisted state
-                document
-                    .querySelectorAll("#info-filter-theme .info-filter-btn")
-                    .forEach((btn) => {
-                        btn.classList.toggle(
-                            "active",
-                            btn.dataset.theme === infoThemeFilter,
-                        );
-                    });
-                filterSourcesList();
                 // Sync color tile active state
                 applyColorTheme(loadColorTheme());
             }
@@ -4988,9 +5133,9 @@
                 el.innerHTML = `
     <a class="article-link" href="${a.link}" target="_blank" rel="noopener noreferrer">
       <div class="article-headline">${esc(a.title)}${indicator}${flagDot}</div>
-      <div class="article-meta">${meta}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
+      <div class="article-meta">${meta}${STATE_LINKED[a.sourceId] ? ` <span class="paywall-tag" title="Linked to the government of ${STATE_LINKED[a.sourceId]}">state-linked</span>` : ""}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
     </a>
-    ${a.isPaywalled ? `<a class="article-archive" href="https://archive.ph/newest/${encodeURIComponent(a.link)}" target="_blank" rel="noopener noreferrer">Archive</a>` : ""}
+    ${archiveLinksHtml(a)}
     ${a.hasFullText && a.fullText ? `<div class="article-body" style="display:none">${esc(a.fullText)}</div><button class="article-expand">Read</button>` : ""}
   `;
 
@@ -5330,10 +5475,7 @@
             }
 
             function getPhotoArticles() {
-                const visible = activeFilter
-                    ? articles.filter((a) => a.sourceId === activeFilter)
-                    : articles;
-                return visible.filter((a) => a.imageUrl);
+                return getVisible().filter((a) => a.imageUrl);
             }
 
             function makePhotoCell(a) {
@@ -5365,6 +5507,7 @@
                 caption.appendChild(captionText);
 
                 const bylineParts = [a.sourceName];
+                if (STATE_LINKED[a.sourceId]) bylineParts.push("state-linked");
                 if (a.mediaCredit) bylineParts.push(a.mediaCredit);
                 const byline = document.createElement("span");
                 byline.className = "photo-caption-byline";
@@ -6094,7 +6237,7 @@
             function updateClockFace(id, localH) {
                 const isNight = localH >= 20 || localH < 6;
                 const theme = document.documentElement.getAttribute("data-color-theme");
-                const isAltTheme = theme === "dark" || theme === "warm";
+                const isAltTheme = theme === "dark" || theme === "warm" || theme === "green";
                 const clockItem = document
                     .getElementById(`clock-${id}`)
                     ?.closest(".clock-item");
@@ -8250,7 +8393,7 @@
                         switchTab("images");
                         break;
                     case ",":
-                        // , → Sources page
+                        // , → Settings page
                         e.preventDefault();
                         if (document.getElementById("flagged-overlay").classList.contains("open")) closeFlagged();
                         if (document.getElementById("almanac-overlay").classList.contains("open")) closeAlmanac();
