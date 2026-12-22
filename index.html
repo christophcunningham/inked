@@ -3938,7 +3938,7 @@
                                 return null;
 
                             // ── Extract image URL ──────────────────────────────────────────────────
-                            const imageUrl = extractImage(item);
+                            const imageUrl = resizeImage(extractImage(item));
                             const imageCaption = extractCaption(item, title);
                             const link = unwrapBingLink(item.link);
 
@@ -3962,11 +3962,7 @@
                                 imageUrl,
                                 imageCaption,
                                 mediaCredit:
-                                    (
-                                        item.media_credit ||
-                                        item.dc_creator ||
-                                        ""
-                                    ).trim() || null,
+                                    (item.media_credit || "").trim() || null,
                             };
                         })
                         .filter((a) => a && a.title);
@@ -3986,6 +3982,25 @@
                 }
             }
 
+            // Some feeds only give a tiny thumbnail or a multi-megabyte original. Where the
+            // outlet's image server can resize, ask for a sensible width instead.
+            function resizeImage(src) {
+                try {
+                    const u = new URL(src);
+                    if (u.hostname === "ichef.bbci.co.uk") {
+                        u.pathname = u.pathname.replace("/standard/240/", "/standard/1024/");
+                    } else if (u.hostname === "i.insider.com") {
+                        u.searchParams.set("width", "1200");
+                    } else if (u.hostname === "img.semafor.com") {
+                        u.searchParams.set("w", "1200");
+                        u.searchParams.set("auto", "format");
+                    }
+                    return u.href;
+                } catch (e) {
+                    return src;
+                }
+            }
+
             function extractImage(item) {
                 // 1. RSS enclosure
                 if (
@@ -3996,10 +4011,8 @@
                     return item.enclosure.url;
                 }
                 // 2. media:content / media:thumbnail (common in news RSS)
-                if (item.media_content && item.media_content.url)
-                    return item.media_content.url;
-                if (item.media_thumbnail && item.media_thumbnail.url)
-                    return item.media_thumbnail.url;
+                if (item.media_content) return item.media_content;
+                if (item.media_thumbnail) return item.media_thumbnail;
                 // 3. Scan raw content/description for first <img src="...">
                 const html = item.content || item.description || "";
                 const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -4089,15 +4102,22 @@
             function mergeAndRender(raw) {
                 const existingMap = new Map(articles.map((a) => [a.id, a]));
                 const added = [];
+                let newPhotos = false;
                 raw.forEach((a) => {
                     if (!existingMap.has(a.id)) {
                         existingMap.set(a.id, a);
                         added.push(a);
+                    } else if (a.imageUrl && a.imageUrl !== existingMap.get(a.id).imageUrl) {
+                        // Already saved, but without this photo
+                        const { imageUrl, imageCaption, mediaCredit } = a;
+                        Object.assign(existingMap.get(a.id), { imageUrl, imageCaption, mediaCredit });
+                        newPhotos = true;
+                        cacheDirty = true;
                     }
                 });
                 const firstPaint = !document.querySelector("#feed-list .article");
                 lastUpdated = new Date();
-                if (!added.length && !firstPaint) return;
+                if (!added.length && !newPhotos && !firstPaint) return;
 
                 articles = [...existingMap.values()].sort(
                     (a, b) => b.pubDate - a.pubDate,
@@ -4125,7 +4145,7 @@
                 // (i.e. not scrolled into the grid yet)
                 if (
                     activeTab === "images" &&
-                    added.length &&
+                    (added.length || newPhotos) &&
                     document.getElementById("images-view").scrollTop < 100
                 ) {
                     renderPhotos();

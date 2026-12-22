@@ -62,7 +62,7 @@ export default {
         const link    = bskyUrl || rawLink;
         const pubDate = tag(item, 'pubDate') || tag(item, 'dc:date');
         const content = tagNS(item, 'content:encoded') || tag(item, 'description');
-        if (title) items.push({ title, link, pubDate, content });
+        if (title) items.push({ title, link, pubDate, content, ...mediaFields(item) });
       }
     } else if (useAtom && atomBlocks.length > 1) {
       // Atom feed
@@ -72,7 +72,7 @@ export default {
         const link    = attr(entry, 'link', 'href') || tagInner(entry, 'link');
         const pubDate = tag(entry, 'published') || tag(entry, 'updated');
         const content = tag(entry, 'content') || tag(entry, 'summary');
-        if (title) items.push({ title, link, pubDate, content });
+        if (title) items.push({ title, link, pubDate, content, ...mediaFields(entry) });
       }
     }
 
@@ -126,6 +126,49 @@ function tagInner(xml, tagName) {
 function attr(xml, tagName, attrName) {
   const m = xml.match(new RegExp(`<${tagName}[^>]*\\s${attrName}="([^"]*)"`, 'i'));
   return m ? m[1].trim() : '';
+}
+
+// Photo fields for the Images tab. Only fields the feed actually has are included.
+function mediaFields(xml) {
+  const out = {};
+  const enclosures = (xml.match(/<enclosure\s[^>]*>/gi) || [])
+    .map((t) => ({ url: mediaUrl(t), type: tagAttr(t, 'type') }));
+  const enclosure = enclosures.find((e) => e.url && /image/i.test(e.type));
+  if (enclosure) out.enclosure = enclosure;
+
+  const mediaContent = bestImage(xml, 'content');
+  if (mediaContent) out.media_content = mediaContent;
+  const mediaThumbnail = bestImage(xml, 'thumbnail');
+  if (mediaThumbnail) out.media_thumbnail = mediaThumbnail;
+
+  const credit = decodeEntities(tag(xml, 'media:credit')).trim();
+  if (credit) out.media_credit = credit;
+  const description = decodeEntities(tag(xml, 'media:description')).trim();
+  if (description) out.media_description = description;
+  return out;
+}
+
+// Feeds may list one photo at several sizes. Take the smallest that is at least
+// 1000px wide, otherwise the largest. Skips video and audio.
+function bestImage(xml, kind) {
+  const images = (xml.match(new RegExp(`<media:${kind}\\s[^>]*>`, 'gi')) || [])
+    .filter((t) => !/^(video|audio)/i.test(tagAttr(t, 'type')) && !/^(video|audio)$/i.test(tagAttr(t, 'medium')))
+    .map((t) => ({ url: mediaUrl(t), width: Number(tagAttr(t, 'width')) || 0 }))
+    .filter((i) => i.url);
+  if (!images.length) return '';
+  const large = images.filter((i) => i.width >= 1000).sort((a, b) => a.width - b.width);
+  return (large[0] || images.sort((a, b) => b.width - a.width)[0]).url;
+}
+
+function mediaUrl(tagText) {
+  const url = decodeEntities(tagAttr(tagText, 'url')).trim();
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+
+// Attribute from a single tag, in double or single quotes
+function tagAttr(tagText, name) {
+  const m = tagText.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`, 'i'));
+  return m ? (m[1] ?? m[2]) : '';
 }
 
 // Decode HTML entities and strip residual CDATA
