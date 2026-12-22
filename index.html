@@ -2750,14 +2750,14 @@
             </div>
             <div id="theme-bar">
                 <button class="theme-tab" data-theme="" onclick="setThemeFilter('')">All topics</button>
-                <button class="theme-tab" data-theme="wire" onclick="setThemeFilter('wire')">Wire</button>
+                <button class="theme-tab" data-theme="headlines" onclick="setThemeFilter('headlines')">Headlines</button>
                 <button class="theme-tab" data-theme="world" onclick="setThemeFilter('world')">World</button>
-                <button class="theme-tab" data-theme="uspolitics" onclick="setThemeFilter('uspolitics')">US Politics</button>
-                <button class="theme-tab" data-theme="newspapers" onclick="setThemeFilter('newspapers')">Newspapers</button>
-                <button class="theme-tab" data-theme="investigations" onclick="setThemeFilter('investigations')">Investigations</button>
-                <button class="theme-tab" data-theme="techscience" onclick="setThemeFilter('techscience')">Tech &amp; Science</button>
+                <button class="theme-tab" data-theme="us" onclick="setThemeFilter('us')">US</button>
                 <button class="theme-tab" data-theme="business" onclick="setThemeFilter('business')">Business</button>
+                <button class="theme-tab" data-theme="techscience" onclick="setThemeFilter('techscience')">Tech &amp; Science</button>
+                <button class="theme-tab" data-theme="investigations" onclick="setThemeFilter('investigations')">Investigations</button>
                 <button class="theme-tab" data-theme="war" onclick="setThemeFilter('war')">War</button>
+                <button class="theme-tab" data-theme="opinion" onclick="setThemeFilter('opinion')">Opinion</button>
             </div>
             <div id="source-bar-wrap">
                 <button id="src-scroll-left" onclick="scrollSourceBar(-1)">
@@ -3061,10 +3061,16 @@
                 <summary><span>Help &amp; About</span></summary>
                 <div class="settings-section-body">
                     <p class="info-description">
-                        A chronological RSS reader pulling from ~70 sources across wire
+                        A chronological RSS reader pulling from ~71 sources across wire
                         services, broadcasters, investigative outlets, policy journals,
                         and local press. No ads, no algorithms, no affiliations. Each
                         source shows its 50 newest stories, so none crowds out the rest.
+                    </p>
+                    <p class="info-description">
+                        “State-linked” marks outlets that a government runs, funds or
+                        controls without independent editorial control, based on the State
+                        Media Monitor and published ownership. Publicly funded but
+                        independent broadcasters, such as the BBC and PBS, aren't marked.
                     </p>
                     <p class="info-description">
                         Switch to Images via the tab bar to browse a photo grid from the
@@ -3719,6 +3725,12 @@
                     home: "https://www.straitstimes.com",
                 },
                 {
+                    id: "rt",
+                    name: "RT",
+                    url: "https://www.rt.com/rss/",
+                    home: "https://www.rt.com",
+                },
+                {
                     id: "niemanlab",
                     name: "Nieman Lab",
                     url: "https://www.niemanlab.org/feed/",
@@ -3806,6 +3818,18 @@
 
             // Pre-populate from cache immediately so articles show on load
             articles = loadCache();
+
+            // Outlets run, funded or controlled by a government without independent editorial
+            // control, labelled wherever their stories appear. Based on the independent
+            // State Media Monitor (statemediamonitor.com) and published ownership.
+            // Publicly funded but independent broadcasters (BBC, PBS…) don't belong here.
+            const STATE_LINKED = {
+                rt: "Russia",
+                tehrantimes: "Iran",
+                arabnews: "Saudi Arabia",
+                aljazeera: "Qatar",
+                straitstimes: "Singapore",
+            };
 
             // Outlets known to be paywalled
             const PAYWALLED = new Set([
@@ -4358,6 +4382,7 @@
                 semafor: { flag: "🇺🇸", geo: "US" },
                 register: { flag: "🇬🇧", geo: "UK" },
                 straitstimes: { flag: "🇸🇬", geo: "SG" },
+                rt: { flag: "🇷🇺", geo: "RU" },
                 niemanlab: { flag: "🇺🇸", geo: "US" },
                 hewa: { flag: "🇮🇸", geo: "IS" },
                 businessinsider: { flag: "🇺🇸", geo: "US" },
@@ -4366,134 +4391,68 @@
             // ── Source metadata: region + theme tags for info page filtering ──────────────
             // regions: americas | europe | middleeast | asia | global
             // themes drive the topic tabs in the feed header.
-            // themes:  politics | tech | science | war
+            // themes:  headlines | world | us | business | techscience | investigations | war | opinion
             const SOURCE_META = {
-                // Wire — primary reporting, broadcast/agency
-                ap: { regions: ["global"], themes: ["wire"] },
-                reuters: { regions: ["global"], themes: ["wire"] },
-                bbc: { regions: ["europe"], themes: ["wire"] },
-                bbc_sci: {
-                    regions: ["europe"],
-                    themes: ["wire", "techscience"],
-                },
-                aljazeera: { regions: ["global"], themes: ["wire", "war"] },
-                dw: { regions: ["europe"], themes: ["wire"] },
-                france24: { regions: ["europe"], themes: ["wire"] },
-                lemonde: { regions: ["europe"], themes: ["newspapers"] },
-                cbc: { regions: ["americas"], themes: ["wire"] },
-                pbs: { regions: ["americas"], themes: ["wire", "uspolitics"] },
-                // World — global perspective, analysis, not print
-                globalvoices: {
-                    regions: ["global"],
-                    themes: ["world", "investigations"],
-                },
-                semafor: {
-                    regions: ["americas"],
-                    themes: ["world", "business"],
-                },
-                bellingcat: {
-                    regions: ["global"],
-                    themes: ["world", "investigations", "war"],
-                },
-                foreignpol: { regions: ["americas"], themes: ["world", "war"] },
-                foreignaff: { regions: ["americas"], themes: ["world", "war"] },
-                economist: {
-                    regions: ["europe"],
-                    themes: ["world", "business", "newspapers"],
-                },
+                ap: { regions: ["global"], themes: ["headlines", "world"] },
+                reuters: { regions: ["global"], themes: ["headlines", "world", "business"] },
+                bbc: { regions: ["europe"], themes: ["headlines", "world"] },
+                bbc_sci: { regions: ["europe"], themes: ["techscience"] },
+                aljazeera: { regions: ["global"], themes: ["headlines", "world"] },
+                dw: { regions: ["europe"], themes: ["headlines", "world"] },
+                france24: { regions: ["europe"], themes: ["headlines", "world"] },
+                lemonde: { regions: ["europe"], themes: ["world"] },
+                cbc: { regions: ["americas"], themes: ["headlines", "world"] },
+                pbs: { regions: ["americas"], themes: ["headlines", "us"] },
+                globalvoices: { regions: ["global"], themes: ["world", "investigations"] },
+                semafor: { regions: ["americas"], themes: ["world", "business"] },
+                bellingcat: { regions: ["global"], themes: ["world", "war", "investigations"] },
+                foreignpol: { regions: ["americas"], themes: ["world"] },
+                foreignaff: { regions: ["americas"], themes: ["world"] },
+                economist: { regions: ["europe"], themes: ["world", "business"] },
                 arabnews: { regions: ["middleeast"], themes: ["world"] },
-                mee: { regions: ["middleeast"], themes: ["world", "war"] },
+                mee: { regions: ["middleeast"], themes: ["world"] },
                 tehrantimes: { regions: ["middleeast"], themes: ["world"] },
-                restofworld: {
-                    regions: ["global"],
-                    themes: ["world", "techscience", "business"],
-                },
-                occrp: {
-                    regions: ["europe"],
-                    themes: ["world", "investigations", "war"],
-                },
+                restofworld: { regions: ["global"], themes: ["world", "techscience", "business"] },
+                occrp: { regions: ["europe"], themes: ["world", "investigations"] },
                 isw: { regions: ["americas"], themes: ["world", "war"] },
-                kyivindependent: {
-                    regions: ["europe"],
-                    themes: ["world", "war", "investigations"],
-                },
+                kyivindependent: { regions: ["europe"], themes: ["world", "war", "investigations"] },
                 defenseone: { regions: ["americas"], themes: ["world", "war"] },
                 latam21: { regions: ["americas"], themes: ["world"] },
-                madamasr: {
-                    regions: ["middleeast"],
-                    themes: ["world", "investigations"],
-                },
+                madamasr: { regions: ["middleeast"], themes: ["world", "investigations"] },
                 lorienttoday: { regions: ["middleeast"], themes: ["world"] },
-                diem25: { regions: ["europe"], themes: ["world"] },
-                novara: { regions: ["europe"], themes: ["world"] },
+                diem25: { regions: ["europe"], themes: ["opinion"] },
+                novara: { regions: ["europe"], themes: ["opinion"] },
                 cdt: { regions: ["asia"], themes: ["world"] },
-                // US Politics
-                politico: { regions: ["americas"], themes: ["uspolitics"] },
-                thehill: { regions: ["americas"], themes: ["uspolitics"] },
-                bulwark: { regions: ["americas"], themes: ["uspolitics"] },
-                prospect: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations"],
-                },
-                nation: { regions: ["americas"], themes: ["uspolitics"] },
-                npr: { regions: ["americas"], themes: ["uspolitics"] },
-                unusualwhales: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "business"],
-                },
-                hellgate: { regions: ["americas"], themes: ["uspolitics"] },
-                thecity: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations"],
-                },
-                savageminds: { regions: ["americas"], themes: ["uspolitics"] },
-                dropsite: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "investigations", "war"],
-                },
-                nyt: {
-                    regions: ["americas"],
-                    themes: ["uspolitics", "newspapers"],
-                },
-                // Newspapers — legacy print, general coverage
-                guardian: { regions: ["europe"], themes: ["newspapers"] },
-                wsj: {
-                    regions: ["americas"],
-                    themes: ["newspapers", "business"],
-                },
-                ft: { regions: ["europe"], themes: ["newspapers", "business"] },
-                elpais: { regions: ["europe"], themes: ["newspapers"] },
-                spiegel: { regions: ["europe"], themes: ["newspapers"] },
-                globemail: { regions: ["americas"], themes: ["newspapers"] },
-                straitstimes: {
-                    regions: ["asia"],
-                    themes: ["newspapers", "business"],
-                },
-                hankyoreh: { regions: ["asia"], themes: ["newspapers"] },
-                dawn: { regions: ["asia"], themes: ["newspapers"] },
-                saharareporters: {
-                    regions: ["global"],
-                    themes: ["newspapers", "investigations"],
-                },
-                japantimes: { regions: ["asia"], themes: ["newspapers"] },
-                scmp: { regions: ["asia"], themes: ["newspapers", "business"] },
-                newyorker: { regions: ["americas"], themes: ["newspapers"] },
-                // Investigations
-                propublica: {
-                    regions: ["americas"],
-                    themes: ["investigations"],
-                },
-                intercept: {
-                    regions: ["americas"],
-                    themes: ["investigations", "war"],
-                },
-                narwhal: { regions: ["americas"], themes: ["investigations"] },
-                breach: { regions: ["americas"], themes: ["investigations"] },
-                media404: {
-                    regions: ["americas"],
-                    themes: ["investigations", "techscience"],
-                },
-                // Tech & Science
+                politico: { regions: ["americas"], themes: ["us"] },
+                thehill: { regions: ["americas"], themes: ["us"] },
+                bulwark: { regions: ["americas"], themes: ["us", "opinion"] },
+                prospect: { regions: ["americas"], themes: ["us", "opinion", "investigations"] },
+                nation: { regions: ["americas"], themes: ["us", "opinion"] },
+                npr: { regions: ["americas"], themes: ["headlines", "us"] },
+                unusualwhales: { regions: ["americas"], themes: ["us", "business"] },
+                hellgate: { regions: ["americas"], themes: ["us"] },
+                thecity: { regions: ["americas"], themes: ["us", "investigations"] },
+                savageminds: { regions: ["americas"], themes: ["opinion"] },
+                dropsite: { regions: ["americas"], themes: ["world", "us", "investigations"] },
+                nyt: { regions: ["americas"], themes: ["headlines", "us"] },
+                guardian: { regions: ["europe"], themes: ["headlines", "world"] },
+                wsj: { regions: ["americas"], themes: ["headlines", "us", "business"] },
+                ft: { regions: ["europe"], themes: ["world", "business"] },
+                elpais: { regions: ["europe"], themes: ["world"] },
+                spiegel: { regions: ["europe"], themes: ["world"] },
+                globemail: { regions: ["americas"], themes: ["world"] },
+                straitstimes: { regions: ["asia"], themes: ["world", "business"] },
+                hankyoreh: { regions: ["asia"], themes: ["world"] },
+                dawn: { regions: ["asia"], themes: ["world"] },
+                saharareporters: { regions: ["global"], themes: ["world", "investigations"] },
+                japantimes: { regions: ["asia"], themes: ["world"] },
+                scmp: { regions: ["asia"], themes: ["world", "business"] },
+                newyorker: { regions: ["americas"], themes: ["us"] },
+                propublica: { regions: ["americas"], themes: ["us", "investigations"] },
+                intercept: { regions: ["americas"], themes: ["us", "investigations"] },
+                narwhal: { regions: ["americas"], themes: ["world", "investigations"] },
+                breach: { regions: ["americas"], themes: ["world", "investigations"] },
+                media404: { regions: ["americas"], themes: ["techscience", "investigations"] },
                 arst: { regions: ["americas"], themes: ["techscience"] },
                 mittr: { regions: ["americas"], themes: ["techscience"] },
                 newscientist: { regions: ["europe"], themes: ["techscience"] },
@@ -4501,10 +4460,10 @@
                 nasa: { regions: ["americas"], themes: ["techscience"] },
                 hackernews: { regions: ["americas"], themes: ["techscience"] },
                 register: { regions: ["europe"], themes: ["techscience"] },
-                // Media, investigations, business additions
                 niemanlab: { regions: ["americas"], themes: ["techscience"] },
-                hewa: { regions: ["global"], themes: ["world", "investigations", "war"] },
+                hewa: { regions: ["global"], themes: ["world", "investigations"] },
                 businessinsider: { regions: ["americas"], themes: ["business"] },
+                rt: { regions: ["europe"], themes: ["world"] },
             };
 
             // ── Disabled sources (persisted in localStorage) ─────────────────────────────
@@ -4647,15 +4606,22 @@
                     const nameEl = document.createElement("span");
                     nameEl.className = "source-entry-name";
                     nameEl.textContent = feed.name;
+                    const notes = [];
+                    if (STATE_LINKED[feed.id]) notes.push("State-linked: " + STATE_LINKED[feed.id]);
                     if (failing) {
                         const lastOk = sourceStatus[feed.id].lastOk;
+                        notes.push(
+                            lastOk
+                                ? "Last loaded " + formatAge(new Date(lastOk))
+                                : "Hasn't loaded on this device",
+                        );
+                    }
+                    notes.forEach((text) => {
                         const note = document.createElement("span");
                         note.className = "source-entry-note";
-                        note.textContent = lastOk
-                            ? "Last loaded " + formatAge(new Date(lastOk))
-                            : "Hasn't loaded on this device";
+                        note.textContent = text;
                         nameEl.appendChild(note);
-                    }
+                    });
 
                     const geoEl = document.createElement("span");
                     geoEl.className = "source-entry-geo";
@@ -4852,6 +4818,8 @@
             }
 
             let themeFilter = loadThemeFilter();
+            // A saved topic that no longer exists would empty the feed
+            if (!document.querySelector(`.theme-tab[data-theme="${CSS.escape(themeFilter)}"]`)) themeFilter = "";
 
             function syncThemeTabs() {
                 document.querySelectorAll(".theme-tab").forEach((tab) => {
@@ -5010,7 +4978,7 @@
                 el.innerHTML = `
     <a class="article-link" href="${a.link}" target="_blank" rel="noopener noreferrer">
       <div class="article-headline">${esc(a.title)}${indicator}${flagDot}</div>
-      <div class="article-meta">${meta}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
+      <div class="article-meta">${meta}${STATE_LINKED[a.sourceId] ? ` <span class="paywall-tag" title="Linked to the government of ${STATE_LINKED[a.sourceId]}">state-linked</span>` : ""}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
     </a>
     ${archiveLinksHtml(a)}
     ${a.hasFullText && a.fullText ? `<div class="article-body" style="display:none">${esc(a.fullText)}</div><button class="article-expand">Read</button>` : ""}
@@ -5384,6 +5352,7 @@
                 caption.appendChild(captionText);
 
                 const bylineParts = [a.sourceName];
+                if (STATE_LINKED[a.sourceId]) bylineParts.push("state-linked");
                 if (a.mediaCredit) bylineParts.push(a.mediaCredit);
                 const byline = document.createElement("span");
                 byline.className = "photo-caption-byline";
