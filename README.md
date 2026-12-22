@@ -108,7 +108,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 
 Outlets in `STATE_LINKED` (RT, Tehran Times, Arab News, Al Jazeera, The Straits Times) are labelled "state-linked" next to their stories: a government runs, funds or controls them without independent editorial control, based on the [State Media Monitor](https://statemediamonitor.com) and published ownership.
 
-Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
+Paywalled outlets show an **Archive** button (newest copy on archive.ph) and a **Wayback** button (newest copy on the Wayback Machine), so there is a second place to look when one has no copy or is down. STAT stories count as paywalled only when the headline starts with "STAT+". Both use the article's address with tracking tags removed, because archives look pages up by exact address. Outlets marked `••` support in-app full-text reading where RSS content is available.
 
 Some sources are fetched via their official Bluesky feeds, or Bing News, because their own feeds are gone or blocked for Cloudflare Worker IPs. The live Worker extracts the original article URL from the Bluesky post automatically. The Worker also passes along each story's photo, credit and caption when the feed has them; the Images tab uses these. Avoid Google News feeds: Google intermittently blocks the Worker. To see the raw response for any feed, add `&debug=1` to the Worker URL.
 

@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.0" />
+        <meta name="inked-version" content="2.0.1" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -713,6 +713,7 @@
                 font-size: 15px;
                 font-weight: 400;
                 line-height: 1.7;
+                white-space: pre-line;
                 color: var(--ink);
                 margin-top: 14px;
                 padding-top: 14px;
@@ -3908,15 +3909,39 @@
                 }
             }
 
+            // WSJ runs a story in several of its feeds, each tagging the link differently
+            // (?mod=rss_usnews, ?mod=rss_worldnews…), which made one story look like many.
+            function storyLink(sourceId, link) {
+                return sourceId === "wsj" && link ? link.replace(/[?#].*$/, "") : link;
+            }
+
+            // STAT marks its subscriber-only stories "STAT+"; the rest are free to read
+            function isPaywalledStory(sourceId, title) {
+                if (sourceId === "stat") return /^STAT\+/.test(title);
+                return PAYWALLED.has(sourceId);
+            }
+
+            // Bring stories saved by an earlier version in line with the two rules above
+            function fixSavedArticle(a) {
+                if (a.sourceId === "wsj") {
+                    a.link = storyLink("wsj", a.link);
+                    a.id = "wsj_" + a.link;
+                } else if (a.sourceId === "stat") {
+                    a.isPaywalled = isPaywalledStory("stat", a.title);
+                }
+                return a;
+            }
+
             function loadCache() {
                 try {
                     const raw = localStorage.getItem(CACHE_KEY);
                     if (!raw) return [];
                     const cutoff = Date.now() - MAX_AGE_MS;
+                    const seen = new Set();
                     return capPerSource(
                         JSON.parse(raw)
-                            .map((a) => ({ ...a, pubDate: new Date(a.pubDate) }))
-                            .filter((a) => a.pubDate >= cutoff),
+                            .map((a) => fixSavedArticle({ ...a, pubDate: new Date(a.pubDate) }))
+                            .filter((a) => a.pubDate >= cutoff && !seen.has(a.id) && seen.add(a.id)),
                     );
                 } catch (e) {
                     return [];
@@ -3997,6 +4022,7 @@
                 "grist",
                 "kff",
                 "thewire",
+                "businessinsider",
             ]);
 
             async function fetchFeed(feed, stats) {
@@ -4068,7 +4094,7 @@
                             // ── Extract image URL ──────────────────────────────────────────────────
                             const imageUrl = resizeImage(extractImage(item));
                             const imageCaption = extractCaption(item, title);
-                            const link = unwrapBingLink(item.link);
+                            const link = storyLink(feed.id, unwrapBingLink(item.link));
                             // Sponsored posts (Premium Times files them under /promoted/)
                             if (link && link.includes("/promoted/")) return null;
 
@@ -4085,7 +4111,7 @@
                                 link: link || "#",
                                 pubDate,
                                 hasFullText: FULL_TEXT_FEEDS.has(feed.id),
-                                isPaywalled: PAYWALLED.has(feed.id),
+                                isPaywalled: isPaywalledStory(feed.id, title),
                                 fullText: FULL_TEXT_FEEDS.has(feed.id)
                                     ? extractText(item.content || "")
                                     : null,
@@ -5062,7 +5088,12 @@
                 return d + (d === 1 ? " day ago" : " days ago");
             }
 
+            const MAX_TEXT = 12000; // characters kept per article, to fit the saved cache
             function extractText(html) {
+                // Some feeds (Business Insider) encode their HTML twice
+                if (!/<[a-z]/i.test(html) && /&lt;[a-z]/i.test(html)) html = decodeEntities(html);
+                // Photo captions and credits aren't part of the text
+                html = html.replace(/<figure[\s\S]*?<\/figure>/gi, " ");
                 // Extract text from <p> tags first, fall back to stripping all tags
                 const paragraphs = [
                     ...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi),
@@ -5076,12 +5107,14 @@
                     .filter((t) => t.length > 20);
                 const text =
                     paragraphs.length > 0
-                        ? paragraphs.join(" ")
+                        ? paragraphs.join("\n\n")
                         : html
                               .replace(/<[^>]*>/g, " ")
                               .replace(/\s+/g, " ")
                               .trim();
-                return decodeEntities(text).slice(0, 2000);
+                const full = decodeEntities(text);
+                if (full.length <= MAX_TEXT) return full;
+                return full.slice(0, MAX_TEXT).replace(/\s+\S*$/, "") + "…\n\n(Open the article for the rest.)";
             }
 
             function decodeEntities(str) {
@@ -6318,7 +6351,7 @@
             function loadFlagged() {
                 try {
                     const raw = localStorage.getItem(FLAGGED_KEY);
-                    return raw ? JSON.parse(raw) : [];
+                    return raw ? JSON.parse(raw).map(fixSavedArticle) : [];
                 } catch {
                     return [];
                 }
