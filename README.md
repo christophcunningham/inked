@@ -1,12 +1,12 @@
 # Inked
 
-A chronological RSS reader pulling from ~71 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
+A chronological RSS reader pulling from ~89 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
 
 ---
 
 ## What it is
 
-Inked is a single HTML file that pulls live RSS feeds from 71 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
+Inked is a single HTML file that pulls live RSS feeds from 89 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
 
 It runs entirely in the browser. There is no backend, no database, no login. A Cloudflare Worker acts as a lightweight RSS proxy to handle cross-origin fetching. A service worker keeps the app on the device, so it opens instantly and works without a connection.
 
@@ -73,7 +73,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | The New Yorker | US |
 | ProPublica | US · Investigations |
 | The Intercept | US · Investigations |
-| The Narwhal (via Bluesky) | World · Investigations |
+| The Narwhal (via Bluesky) | World · Investigations · Climate & Health |
 | The Breach (via Bluesky) | World · Investigations |
 | 404 Media | Tech & Science · Investigations |
 | Ars Technica | Tech & Science |
@@ -87,6 +87,24 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 | Nieman Lab | Tech & Science |
 | Hewa Network (via Bluesky) | World · Investigations |
 | Business Insider | Business |
+| Inside Climate News | Climate & Health · Investigations |
+| Carbon Brief | Climate & Health · Tech & Science |
+| Grist | Climate & Health |
+| Mongabay | Climate & Health · World |
+| KFF Health News | Climate & Health · US |
+| Health Policy Watch | Climate & Health · World |
+| STAT | Climate & Health · Tech & Science · Business |
+| Scroll.in | World |
+| The Indian Express | World |
+| The Wire (India) | World |
+| Daily Maverick | World · Investigations |
+| Premium Times | World · Investigations |
+| The Africa Report | World · Business |
+| InSight Crime (via Bluesky) | World · Investigations |
+| Buenos Aires Times | World |
+| MercoPress (via Bing News) | World |
+| Mexico News Daily | World |
+| The New Humanitarian | World · War |
 
 Outlets in `STATE_LINKED` (RT, Tehran Times, Arab News, Al Jazeera, The Straits Times) are labelled "state-linked" next to their stories: a government runs, funds or controls them without independent editorial control, based on the [State Media Monitor](https://statemediamonitor.com) and published ownership.
 
@@ -142,7 +160,7 @@ Browser (index.html)
 - **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
 - **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
 
-**Topics** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Investigations · War · Opinion**. The choice is remembered. Topics come from each source's `themes` in `SOURCE_META`.
+**Topics** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Climate & Health · Investigations · War · Opinion**. The choice is remembered. Topics come from each source's `themes` in `SOURCE_META`.
 
 **Settings** — Page color, header clocks, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
 
@@ -237,7 +255,7 @@ SOURCE_GEO['my_id'] = { flag: '🇺🇸', geo: 'US' };
 
 // SOURCE_META — region and theme tags; themes drive the topic tabs
 // regions: americas | europe | middleeast | asia | global
-// themes:  headlines | world | us | business | techscience | investigations | war | opinion
+// themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
 SOURCE_META['my_id'] = { regions: ['americas'], themes: ['us'] };
 ```
 

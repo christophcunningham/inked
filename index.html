@@ -2755,6 +2755,7 @@
                 <button class="theme-tab" data-theme="us" onclick="setThemeFilter('us')">US</button>
                 <button class="theme-tab" data-theme="business" onclick="setThemeFilter('business')">Business</button>
                 <button class="theme-tab" data-theme="techscience" onclick="setThemeFilter('techscience')">Tech &amp; Science</button>
+                <button class="theme-tab" data-theme="climatehealth" onclick="setThemeFilter('climatehealth')">Climate &amp; Health</button>
                 <button class="theme-tab" data-theme="investigations" onclick="setThemeFilter('investigations')">Investigations</button>
                 <button class="theme-tab" data-theme="war" onclick="setThemeFilter('war')">War</button>
                 <button class="theme-tab" data-theme="opinion" onclick="setThemeFilter('opinion')">Opinion</button>
@@ -3061,7 +3062,7 @@
                 <summary><span>Help &amp; About</span></summary>
                 <div class="settings-section-body">
                     <p class="info-description">
-                        A chronological RSS reader pulling from ~71 sources across wire
+                        A chronological RSS reader pulling from ~89 sources across wire
                         services, broadcasters, investigative outlets, policy journals,
                         and local press. No ads, no algorithms, no affiliations. Each
                         source shows its 50 newest stories, so none crowds out the rest.
@@ -3748,6 +3749,114 @@
                     url: "https://feeds.businessinsider.com/custom/all",
                     home: "https://www.businessinsider.com",
                 },
+                {
+                    id: "insideclimate",
+                    name: "Inside Climate News",
+                    url: "https://insideclimatenews.org/feed/",
+                    home: "https://insideclimatenews.org",
+                },
+                {
+                    id: "carbonbrief",
+                    name: "Carbon Brief",
+                    url: "https://www.carbonbrief.org/feed/",
+                    home: "https://www.carbonbrief.org",
+                },
+                {
+                    id: "grist",
+                    name: "Grist",
+                    url: "https://grist.org/feed/",
+                    home: "https://grist.org",
+                },
+                {
+                    id: "mongabay",
+                    name: "Mongabay",
+                    url: "https://news.mongabay.com/feed/",
+                    home: "https://news.mongabay.com",
+                },
+                {
+                    id: "kff",
+                    name: "KFF Health News",
+                    url: "https://kffhealthnews.org/feed/",
+                    home: "https://kffhealthnews.org",
+                },
+                {
+                    id: "healthpolicywatch",
+                    name: "Health Policy Watch",
+                    url: "https://healthpolicy-watch.news/feed/",
+                    home: "https://healthpolicy-watch.news",
+                },
+                {
+                    id: "stat",
+                    name: "STAT",
+                    url: "https://www.statnews.com/feed/",
+                    home: "https://www.statnews.com",
+                },
+                {
+                    id: "scroll",
+                    name: "Scroll.in",
+                    url: "https://feeds.feedburner.com/ScrollinArticles.rss",
+                    home: "https://scroll.in",
+                },
+                {
+                    id: "indianexpress",
+                    name: "The Indian Express",
+                    url: "https://indianexpress.com/section/india/feed/",
+                    home: "https://indianexpress.com",
+                },
+                {
+                    id: "thewire",
+                    name: "The Wire (India)",
+                    url: "https://cms.thewire.in/feed/",
+                    home: "https://thewire.in",
+                },
+                {
+                    id: "dailymaverick",
+                    name: "Daily Maverick",
+                    url: "https://www.dailymaverick.co.za/dmrss/",
+                    home: "https://www.dailymaverick.co.za",
+                },
+                {
+                    id: "premiumtimes",
+                    name: "Premium Times",
+                    url: "https://www.premiumtimesng.com/feed",
+                    home: "https://www.premiumtimesng.com",
+                },
+                {
+                    id: "africareport",
+                    name: "The Africa Report",
+                    url: "https://www.theafricareport.com/feed/",
+                    home: "https://www.theafricareport.com",
+                },
+                {
+                    id: "insightcrime",
+                    name: "InSight Crime",
+                    url: "https://bsky.app/profile/insightcrime.org/rss",
+                    home: "https://insightcrime.org",
+                },
+                {
+                    id: "batimes",
+                    name: "Buenos Aires Times",
+                    url: "https://www.batimes.com.ar/feed",
+                    home: "https://www.batimes.com.ar",
+                },
+                {
+                    id: "mercopress",
+                    name: "MercoPress",
+                    url: "https://www.bing.com/news/search?q=site:en.mercopress.com&format=rss&cc=us&qft=sortbydate%3d%221%22",
+                    home: "https://en.mercopress.com",
+                },
+                {
+                    id: "mexiconews",
+                    name: "Mexico News Daily",
+                    url: "https://mexiconewsdaily.com/feed/",
+                    home: "https://mexiconewsdaily.com",
+                },
+                {
+                    id: "newhumanitarian",
+                    name: "The New Humanitarian",
+                    url: "https://www.thenewhumanitarian.org/rss/all.xml",
+                    home: "https://www.thenewhumanitarian.org",
+                },
             ];
 
             // ── Replace this URL with your deployed Worker URL ──────────────────────────
@@ -3843,6 +3952,8 @@
                 "ft",
                 "straitstimes",
                 "businessinsider",
+                "stat",
+                "africareport",
             ]);
 
             // ── Archive links ───────────────────────────────────────────────────────────
@@ -3882,6 +3993,10 @@
                 "arst",
                 "savageminds",
                 "niemanlab",
+                "carbonbrief",
+                "grist",
+                "kff",
+                "thewire",
             ]);
 
             async function fetchFeed(feed, stats) {
@@ -3932,6 +4047,8 @@
                                 // Posts often end with the (shortened) link as text
                                 title = title
                                     .replace(/\s*(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/\S*$/i, "")
+                                    // and some start with a flag emoji
+                                    .replace(/^[\p{Regional_Indicator}\s|]+/u, "")
                                     .trim();
                                 // …and the same story is often posted more than once
                                 if (seenTitles.has(title)) return null;
@@ -3952,6 +4069,8 @@
                             const imageUrl = resizeImage(extractImage(item));
                             const imageCaption = extractCaption(item, title);
                             const link = unwrapBingLink(item.link);
+                            // Sponsored posts (Premium Times files them under /promoted/)
+                            if (link && link.includes("/promoted/")) return null;
 
                             return {
                                 id:
@@ -4386,12 +4505,30 @@
                 niemanlab: { flag: "🇺🇸", geo: "US" },
                 hewa: { flag: "🇮🇸", geo: "IS" },
                 businessinsider: { flag: "🇺🇸", geo: "US" },
+                insideclimate: { flag: "🇺🇸", geo: "US" },
+                carbonbrief: { flag: "🇬🇧", geo: "UK" },
+                grist: { flag: "🇺🇸", geo: "US" },
+                mongabay: { flag: "🌐", geo: "INTL" },
+                kff: { flag: "🇺🇸", geo: "US" },
+                healthpolicywatch: { flag: "🌐", geo: "INTL" },
+                stat: { flag: "🇺🇸", geo: "US" },
+                scroll: { flag: "🇮🇳", geo: "IN" },
+                indianexpress: { flag: "🇮🇳", geo: "IN" },
+                thewire: { flag: "🇮🇳", geo: "IN" },
+                dailymaverick: { flag: "🇿🇦", geo: "ZA" },
+                premiumtimes: { flag: "🇳🇬", geo: "NG" },
+                africareport: { flag: "🌍", geo: "AFR" },
+                insightcrime: { flag: "🌎", geo: "LATAM" },
+                batimes: { flag: "🇦🇷", geo: "AR" },
+                mercopress: { flag: "🇺🇾", geo: "UY" },
+                mexiconews: { flag: "🇲🇽", geo: "MX" },
+                newhumanitarian: { flag: "🌐", geo: "INTL" },
             };
 
             // ── Source metadata: region + theme tags for info page filtering ──────────────
             // regions: americas | europe | middleeast | asia | global
             // themes drive the topic tabs in the feed header.
-            // themes:  headlines | world | us | business | techscience | investigations | war | opinion
+            // themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
             const SOURCE_META = {
                 ap: { regions: ["global"], themes: ["headlines", "world"] },
                 reuters: { regions: ["global"], themes: ["headlines", "world", "business"] },
@@ -4450,7 +4587,7 @@
                 newyorker: { regions: ["americas"], themes: ["us"] },
                 propublica: { regions: ["americas"], themes: ["us", "investigations"] },
                 intercept: { regions: ["americas"], themes: ["us", "investigations"] },
-                narwhal: { regions: ["americas"], themes: ["world", "investigations"] },
+                narwhal: { regions: ["americas"], themes: ["world", "investigations", "climatehealth"] },
                 breach: { regions: ["americas"], themes: ["world", "investigations"] },
                 media404: { regions: ["americas"], themes: ["techscience", "investigations"] },
                 arst: { regions: ["americas"], themes: ["techscience"] },
@@ -4464,6 +4601,24 @@
                 hewa: { regions: ["global"], themes: ["world", "investigations"] },
                 businessinsider: { regions: ["americas"], themes: ["business"] },
                 rt: { regions: ["europe"], themes: ["world"] },
+                insideclimate: { regions: ["americas"], themes: ["climatehealth", "investigations"] },
+                carbonbrief: { regions: ["europe"], themes: ["climatehealth", "techscience"] },
+                grist: { regions: ["americas"], themes: ["climatehealth"] },
+                mongabay: { regions: ["global"], themes: ["climatehealth", "world"] },
+                kff: { regions: ["americas"], themes: ["climatehealth", "us"] },
+                healthpolicywatch: { regions: ["global"], themes: ["climatehealth", "world"] },
+                stat: { regions: ["americas"], themes: ["climatehealth", "techscience", "business"] },
+                scroll: { regions: ["asia"], themes: ["world"] },
+                indianexpress: { regions: ["asia"], themes: ["world"] },
+                thewire: { regions: ["asia"], themes: ["world"] },
+                dailymaverick: { regions: ["global"], themes: ["world", "investigations"] },
+                premiumtimes: { regions: ["global"], themes: ["world", "investigations"] },
+                africareport: { regions: ["global"], themes: ["world", "business"] },
+                insightcrime: { regions: ["americas"], themes: ["world", "investigations"] },
+                batimes: { regions: ["americas"], themes: ["world"] },
+                mercopress: { regions: ["americas"], themes: ["world"] },
+                mexiconews: { regions: ["americas"], themes: ["world"] },
+                newhumanitarian: { regions: ["global"], themes: ["world", "war"] },
             };
 
             // ── Disabled sources (persisted in localStorage) ─────────────────────────────
