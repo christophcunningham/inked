@@ -1,6 +1,6 @@
 {
-    "name": "Inked",
-    "short_name": "Inked",
+    "name": "Ink'd",
+    "short_name": "Ink'd",
     "description": "A chronological RSS reader. No ads, no algorithms.",
     "start_url": "./",
     "scope": "./",

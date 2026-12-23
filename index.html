@@ -10,13 +10,13 @@
         />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Inked" />
+        <meta name="apple-mobile-web-app-title" content="Ink'd" />
         <meta name="mobile-web-app-capable" content="yes" />
         <link rel="apple-touch-icon" href="apple-touch-icon.png" />
         <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon" />
         <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png" />
         <meta name="theme-color" content="#E8E6E3" />
-        <title>Inked</title>
+        <title>Ink'd</title>
         <script>
             // Apply the saved colour theme before first paint so dark mode doesn't flash
             // light. Kept above the stylesheets: a script after one waits for it to load.
@@ -38,7 +38,7 @@
         <!-- Fonts (previously a CSS @import). The service worker keeps a copy after the first visit. -->
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Geist:wght@300;400;500;600;700;900&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Geist:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,900&display=swap"
         />
         <style>
             /*
@@ -457,7 +457,7 @@
                 font-family: var(--font-ui);
                 font-size: 20px;
                 font-weight: 900;
-                font-style: normal;
+                font-style: italic;
                 letter-spacing: -0.03em;
                 line-height: 1;
                 color: var(--ink);
@@ -728,6 +728,22 @@
                 text-transform: uppercase;
                 color: var(--ink-light);
                 border-bottom: 1px solid var(--rule);
+            }
+
+            .run-more {
+                display: block;
+                width: 100%;
+                padding: 12px 0;
+                font-family: var(--font-ui);
+                font-size: 10px;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                text-align: left;
+                color: var(--ink-light);
+                background: none;
+                border: none;
+                border-bottom: 1px solid var(--rule);
+                cursor: pointer;
             }
 
             .source-section {
@@ -2726,7 +2742,7 @@
                     </div>
                 </div>
                     <div id="wordmark-group">
-                        <div id="wordmark">inked</div>
+                        <div id="wordmark">Ink'd</div>
                         <div id="wordmark-dateline">
                             <span id="dateline-weekday"></span>
                             <span id="dateline-date"></span>
@@ -3873,6 +3889,9 @@
             const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
             const MAX_BYTES = 2 * 1024 * 1024; // 2MB
 
+            // Some feeds publish listings ahead of time; allow only for small clock differences
+            const MAX_FUTURE_MS = 10 * 60 * 1000;
+
             const MAX_PER_SOURCE = 50; // keeps the busiest outlets from crowding out the rest
 
             // `arts` is sorted newest first
@@ -3916,7 +3935,7 @@
                     return capPerSource(
                         JSON.parse(raw)
                             .map((a) => ({ ...a, pubDate: new Date(a.pubDate) }))
-                            .filter((a) => a.pubDate >= cutoff),
+                            .filter((a) => a.pubDate >= cutoff && a.pubDate - Date.now() <= MAX_FUTURE_MS),
                     );
                 } catch (e) {
                     return [];
@@ -4030,6 +4049,8 @@
 
                             // Reject articles older than 10 months
                             if (pubDate.getTime() < tenMonthsAgo) return null;
+                            // …and ones dated in the future, which would sit at the top
+                            if (pubDate.getTime() > now + MAX_FUTURE_MS) return null;
 
                             const rawTitle = (
                                 item.title ||
@@ -5273,6 +5294,49 @@
                 month: "long",
             });
 
+            const RUN_SHOWN = 2; // stories shown from one outlet before the rest fold
+            const openRuns = new Set(); // ids the reader has unfolded, kept across repaints
+
+            // Folds the tail of each back-to-back run from one outlet. Order is unchanged,
+            // and a date divider ends a run. A lone extra story isn't worth folding.
+            function foldRuns(items) {
+                const out = [];
+                for (let i = 0; i < items.length; ) {
+                    const first = items[i];
+                    let end = i + 1;
+                    if (first.type === "article") {
+                        while (
+                            end < items.length &&
+                            items[end].type === "article" &&
+                            items[end].data.sourceId === first.data.sourceId
+                        )
+                            end++;
+                    }
+                    const run = items.slice(i, end);
+                    i = end;
+                    const rest = run.slice(RUN_SHOWN);
+                    if (!rest.length || rest.some((r) => openRuns.has(r.data.id))) {
+                        out.push(...run);
+                    } else {
+                        out.push(...run.slice(0, RUN_SHOWN), { type: "more", stories: rest.map((r) => r.data) });
+                    }
+                }
+                return out;
+            }
+
+            function makeMoreButton(stories) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "run-more";
+                btn.textContent = "+" + stories.length + " more from " + stories[0].sourceName;
+                btn.addEventListener("click", () => {
+                    stories.forEach((a) => openRuns.add(a.id));
+                    // Swap in place so the page doesn't move
+                    btn.replaceWith(...stories.map((a) => makeCard(a, true)));
+                });
+                return btn;
+            }
+
             function render() {
                 // A full render shows everything, so nothing is waiting behind the pill
                 unseenCount = 0;
@@ -5311,13 +5375,14 @@
                         }
                         items.push({ type: "article", data: a });
                     });
-                    lazyRender(list, items, (item) => {
+                    lazyRender(list, foldRuns(items), (item) => {
                         if (item.type === "divider") {
                             const div = document.createElement("div");
                             div.className = "date-divider";
                             div.textContent = item.day;
                             return div;
                         }
+                        if (item.type === "more") return makeMoreButton(item.stories);
                         return makeCard(item.data, true);
                     });
                 } else {
@@ -5739,11 +5804,11 @@
             );
 
             // Service worker: keeps the app, fonts, recent images and almanac data
-            // on the device so Inked opens instantly and works without a connection.
+            // on the device so Ink'd opens instantly and works without a connection.
             if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
                 navigator.serviceWorker.addEventListener("message", (e) => {
                     if (e.data && e.data.type === "inked-updated") {
-                        showToast("A new version of Inked is ready", {
+                        showToast("A new version of Ink'd is ready", {
                             label: "Reload",
                             run: () => location.reload(),
                         });
