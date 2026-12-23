@@ -1,4 +1,4 @@
-// Inked service worker
+// Ink'd service worker
 //
 // Keeps what the app needs on the device so it opens instantly and works offline:
 //   • App shell (index.html, icons, manifest): served from the device straight away,

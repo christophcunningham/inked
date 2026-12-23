@@ -1,4 +1,4 @@
-# Inked
+# Ink'd
 
 A chronological RSS reader pulling from ~89 sources across wire services, broadcasters, investigative outlets, policy journals, science publications, and local press. No ads, no algorithms, no affiliations.
 
@@ -6,7 +6,7 @@ A chronological RSS reader pulling from ~89 sources across wire services, broadc
 
 ## What it is
 
-Inked is a single HTML file that pulls live RSS feeds from 89 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
+Ink'd is a single HTML file that pulls live RSS feeds from 89 news sources and renders them as a clean chronological headline stream. Articles are cached locally for up to 3 days so content doesn't disappear as feeds roll over. Articles older than 10 months are filtered out globally.
 
 It runs entirely in the browser. There is no backend, no database, no login. A Cloudflare Worker acts as a lightweight RSS proxy to handle cross-origin fetching. A service worker keeps the app on the device, so it opens instantly and works without a connection.
 
@@ -131,9 +131,9 @@ Browser (index.html)
 
 **`index.html`** — The entire front-end. Self-contained, no build step, no dependencies. Shows the 3-day localStorage cache immediately on open, then fetches all feeds in parallel and merges each one in as it arrives (deduplicated, sorted chronologically), rendering with lazy DOM loading (20 articles at a time as you scroll).
 
-**`sw.js`** — The service worker (not the Cloudflare Worker). It keeps the app, fonts, recently viewed images and the last Almanac data on the device. Served from this repo like `index.html`, so it deploys with a normal push. When it finds a changed `index.html`, it shows the "new version of Inked is ready" banner only if the `<meta name="inked-version">` tag at the top of `index.html` has changed, so bump that tag with each release. A release that doesn't bump it still reaches everyone on their next open, just without the banner.
+**`sw.js`** — The service worker (not the Cloudflare Worker). It keeps the app, fonts, recently viewed images and the last Almanac data on the device. Served from this repo like `index.html`, so it deploys with a normal push. When it finds a changed `index.html`, it shows the "new version of Ink'd is ready" banner only if the `<meta name="inked-version">` tag at the top of `index.html` has changed, so bump that tag with each release. A release that doesn't bump it still reaches everyone on their next open, just without the banner.
 
-**`manifest.json`** — Web app manifest, so Android/Chrome can install Inked as a standalone app.
+**`manifest.json`** — Web app manifest, so Android/Chrome can install Ink'd as a standalone app.
 
 **`inked-worker.js`** — The Cloudflare Worker source code, included here for reference. This file is **not served from this repository** — it must be deployed separately via the Cloudflare Workers dashboard (see below). Cloudflare runs it on their infrastructure independently of this repo.
 
@@ -168,7 +168,7 @@ Browser (index.html)
 
 **Fast startup** — Saved articles appear as soon as the app opens; fresh ones stream in source by source, so one slow feed never holds up the rest. If you've scrolled down while new articles arrive, the list stays put and a **↑ N new articles** button appears instead — tap it (or scroll back to the top) to see them.
 
-**Offline** — Once Inked has been opened online, it opens and works with no connection:
+**Offline** — Once Ink'd has been opened online, it opens and works with no connection:
 
 - The feed shows your saved articles (up to 3 days), and the header reads **offline** instead of **live**.
 - `••` full-text articles can still be read in place — tapping the headline expands it. Tapping any other link explains it needs a connection and offers **Flag for later**.
@@ -227,7 +227,7 @@ Also update the matching `<link rel="preconnect" href="…workers.dev">` in `<he
 
 - Open the Pages URL in Safari
 - Tap Share → Add to Home Screen
-- Name it **Inked**
+- Name it **Ink'd**
 - Drop an `icon.png` (square, 512×512) in the repo root for a custom home screen icon
 
 ### 5. Add to Home Screen (Android)
