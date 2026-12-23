@@ -141,7 +141,7 @@ Browser (index.html)
 
 ## Features
 
-**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show **Archive** and **Wayback** buttons. Swipe right on any article to flag it for later.
+**Feed tab** — Chronological headline stream across all sources. Filter to a single source using the chip bar at the top. In the all-sources stream, when one outlet has three or more stories in a row, the first two show and the rest fold behind a "+N more" line. Stories dated in the future are left out. Tap a headline to open the article. Outlets with full RSS text show a `••` indicator and an inline **Read** button. Paywalled outlets show **Archive** and **Wayback** buttons. Swipe right on any article to flag it for later.
 
 **Images tab** — Continuous photo grid pulling images from all RSS sources. Configurable column density (1 / 3 / 5 / 9). Tap any image to reveal the caption and article link. Header and footer collapse to slim frosted-glass bars when scrolling.
 
