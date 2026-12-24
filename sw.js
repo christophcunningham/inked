@@ -30,12 +30,11 @@ const SHELL_ASSETS = [
     (p) => new URL(p, SCOPE).href,
 );
 
-// Live alerts (NWS warnings, FAA delays) are deliberately left out: an old copy
-// of those could mislead. The places search and geocoders only matter online.
+// Live alerts (NWS warnings) are deliberately left out: an old copy of those
+// could mislead. The places search and geocoders only matter online.
 const ALMANAC_HOSTS = new Set([
     "api.open-meteo.com",
     "air-quality-api.open-meteo.com",
-    "archive-api.open-meteo.com",
     "api.tidesandcurrents.noaa.gov",
 ]);
 
