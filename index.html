@@ -5662,7 +5662,9 @@
 
                     observer = new IntersectionObserver(
                         (entries) => {
-                            if (entries[0].isIntersecting) {
+                            // A busy page can report "not yet" and "in view" together,
+                            // so the first entry alone isn't enough
+                            if (entries.some((e) => e.isIntersecting)) {
                                 observer.disconnect();
                                 observer = null;
                                 renderBatch();
@@ -6295,7 +6297,7 @@
 
                     photoObserver = new IntersectionObserver(
                         (entries) => {
-                            if (entries[0].isIntersecting) {
+                            if (entries.some((e) => e.isIntersecting)) {
                                 photoObserver.disconnect();
                                 photoObserver = null;
                                 renderPhotoBatch();
