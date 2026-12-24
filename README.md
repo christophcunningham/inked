@@ -14,7 +14,7 @@ It runs entirely in the browser. There is no backend, no database, no login. A C
 
 ## Sources
 
-| Outlet | Topics |
+| Outlet | Categories |
 |---|---|
 | AP News (via Bluesky) | Headlines · World |
 | Reuters (via Bluesky) | Headlines · World · Business |
@@ -160,9 +160,11 @@ Browser (index.html)
 - **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
 - **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
 
-**Topics** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Climate & Health · Investigations · War · Opinion**. The choice is remembered. Topics come from each source's `themes` in `SOURCE_META`.
+**Categories** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Climate & Health · Investigations · War · Opinion**. The choice is remembered. These come from each source's `themes` in `SOURCE_META`. In Settings you can hide any of them, and make your own from any sources you like; yours come first.
 
-**Settings** — Page color, header clocks, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
+**Stylized feed** — An optional newspaper layout, off by default. Stories run in blocks, each with one large headline (and its photo, if there is one), mid-size stories beside it and the rest in ruled columns. The large headline is the story the most other outlets are also covering, judged by the uncommon words their headlines share; ties go to one with a photo, then the newest. The other stories stay in time order. With **Group by category** on, the feed opens with a section for each category shown, then **More News** with everything else. A story appears only once, in the first section it fits.
+
+**Settings** — Page color, header clocks (none to five; with none, the wordmark, date and time are centered), feed style, categories, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
 
 **Flagged** — Save articles for later by swiping right (mobile) or using the hover flag button (desktop). Access via the flag icon in the footer. Swipe left on a flagged article to remove it.
 
@@ -253,7 +255,7 @@ When adding a new source, also add its geo and theme metadata in two places:
 // SOURCE_GEO — flag emoji and short geo code shown in Settings
 SOURCE_GEO['my_id'] = { flag: '🇺🇸', geo: 'US' };
 
-// SOURCE_META — region and theme tags; themes drive the topic tabs
+// SOURCE_META — region and theme tags; themes drive the built-in categories
 // regions: americas | europe | middleeast | asia | global
 // themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
 SOURCE_META['my_id'] = { regions: ['americas'], themes: ['us'] };
@@ -287,7 +289,7 @@ Articles are stored in `localStorage` for up to 3 days (2MB cap), and each sourc
 - Articles older than 10 months are filtered out globally regardless of cache
 - Cache is per-browser and per-device; clearing browser data will reset it
 
-Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. When each source last loaded is stored under `inked_source_status`, and the chosen topic under `inked_theme_filter`. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
+Source on/off preferences are stored separately in `localStorage` under `inked_disabled_sources` and persist across sessions. When each source last loaded is stored under `inked_source_status`, and the chosen category under `inked_theme_filter`. Hidden categories and your own are stored under `inked_categories`, the clocks under `inked-clock-prefs` and `inked_clock_count`, and the feed style under `inked_stylized_feed` and `inked_feed_grouped`. Almanac location is stored under `inked_almanac_location`. Temperature unit preference is stored under `inked_almanac_temp_unit`. Page color theme is stored under `inked_color_theme`. The time of the last successful refresh is stored under `inked_last_fetch`, and the last week of tide predictions under `inked_almanac_tides`.
 
 ### Service worker caches
 
