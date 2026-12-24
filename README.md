@@ -164,7 +164,7 @@ Browser (index.html)
 
 **Stylized feed** — An optional newspaper layout, off by default. Stories run in blocks, each with one large headline (and its photo, if there is one), mid-size stories beside it and the rest in ruled columns. The large headline is the story the most other outlets are also covering, judged by the uncommon words their headlines share; ties go to one with a photo, then the newest. The other stories stay in time order. With **Group by category** on, the feed opens with a section for each category shown, then **More News** with everything else. A story appears only once, in the first section it fits.
 
-**Settings** — Page color, header clocks (none to five; with none, the wordmark, date and time are centered), feed style, categories, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on or off (saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
+**Settings** — Page color, header clocks (none to five; with none, the wordmark, date and time are centered), feed style, categories, and an A–Z list of all sources with country flags and story counts. Tap a row to switch a source on (green dot) or off (red dot, saved in localStorage), or its arrow to open the website. A source is marked **Not loading** after three refreshes in a row, over at least 30 minutes, return nothing from it.
 
 **Flagged** — Save articles for later by swiping right (mobile) or using the hover flag button (desktop). Access via the flag icon in the footer. Swipe left on a flagged article to remove it.
 

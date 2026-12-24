@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.1" />
+        <meta name="inked-version" content="2.2" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -60,6 +60,11 @@
                 --rule: #cecac3;
                 --rule-heavy: #a8a49e;
                 --alert: #a63d2a;
+                /* On/off dots and switches in Settings */
+                --dot-on: #3f9d45;
+                --dot-off: #c8402f;
+                --switch-on: #48702f;
+                --switch-thumb: #e2efd3;
 
                 --font-body: "Noto Serif", Georgia, serif;
                 --font-ui: "Geist", "Helvetica Neue", Arial, sans-serif;
@@ -80,6 +85,10 @@
                 --rule: #4a4843;
                 --rule-heavy: #5e5c56;
                 --alert: #e59a86;
+                --dot-on: #6cc270;
+                --dot-off: #e0604f;
+                --switch-on: #b8d398;
+                --switch-thumb: #243812;
             }
             /* Warm theme: warm paper, same ink */
             html[data-color-theme="warm"] {
@@ -1106,36 +1115,67 @@
                 opacity: 0.5;
             }
 
+            /* A checkbox drawn as a dot: green is on, red is off */
             .source-entry-check {
-                flex-shrink: 0;
-                width: 13px;
-                height: 13px;
-                border: 1px solid var(--rule-heavy);
-                background: transparent;
+                justify-self: center;
+                width: 9px;
+                height: 9px;
+                margin: 0;
+                border-radius: 50%;
+                background: var(--dot-off);
                 appearance: none;
                 -webkit-appearance: none;
                 cursor: pointer;
-                position: relative;
-                margin: 0;
-                transition:
-                    background 0.12s,
-                    border-color 0.12s;
+                transition: background 0.12s;
             }
             .source-entry-check:checked {
-                background: var(--ink);
-                border-color: var(--ink);
+                background: var(--dot-on);
             }
-            .source-entry-check:checked::after {
+
+            /* A switch, for settings that turn a feature on or off */
+            .switch {
+                flex-shrink: 0;
+                position: relative;
+                width: 42px;
+                height: 26px;
+                margin: 0;
+                border: 1.5px solid var(--ink-light);
+                border-radius: 13px;
+                background: color-mix(in srgb, var(--ink-light) 22%, transparent);
+                appearance: none;
+                -webkit-appearance: none;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition:
+                    background 0.15s,
+                    border-color 0.15s;
+            }
+            .switch::after {
                 content: "";
                 position: absolute;
-                left: 2px;
-                top: 0px;
-                width: 5px;
-                height: 8px;
-                border: 1.5px solid var(--paper);
-                border-top: none;
-                border-left: none;
-                transform: rotate(40deg);
+                top: 50%;
+                left: 11.5px;
+                width: 19px;
+                height: 19px;
+                border-radius: 50%;
+                background: var(--ink-light);
+                transform: translate(-50%, -50%) scale(0.68);
+                transition:
+                    transform 0.15s,
+                    background 0.15s;
+            }
+            .switch:checked {
+                border-color: var(--switch-on);
+                background: var(--switch-on);
+            }
+            .switch:checked::after {
+                background: var(--switch-thumb);
+                transform: translate(calc(-50% + 16px), -50%);
+            }
+            .source-entry-check:focus-visible,
+            .switch:focus-visible {
+                outline: 1.5px solid var(--ink);
+                outline-offset: 3px;
             }
 
             .section-actions {
@@ -3103,20 +3143,14 @@
             </div>
             <!-- Feed style -->
             <div class="settings-group">
-                <div class="settings-row">
+                <label class="settings-row">
                     <span class="settings-label">Stylized feed</span>
-                    <div class="seg" id="feed-stylized" role="group" aria-label="Stylized feed">
-                        <button class="seg-btn" data-value="0">Off</button>
-                        <button class="seg-btn" data-value="1">On</button>
-                    </div>
-                </div>
-                <div class="settings-row" id="feed-grouped-row">
+                    <input type="checkbox" role="switch" class="switch" id="feed-stylized" />
+                </label>
+                <label class="settings-row" id="feed-grouped-row">
                     <span class="settings-label">Group by category</span>
-                    <div class="seg" id="feed-grouped" role="group" aria-label="Group by category">
-                        <button class="seg-btn" data-value="0">Off</button>
-                        <button class="seg-btn" data-value="1">On</button>
-                    </div>
-                </div>
+                    <input type="checkbox" role="switch" class="switch" id="feed-grouped" />
+                </label>
                 <p class="settings-note">
                     Lays the feed out like a newspaper. The large headline in each group
                     is the story the most other outlets are also covering.
@@ -5684,8 +5718,8 @@
             } catch (e) {}
 
             function syncFeedStyle() {
-                syncSegment("feed-stylized", Number(feedStyle.stylized));
-                syncSegment("feed-grouped", Number(feedStyle.grouped));
+                document.getElementById("feed-stylized").checked = feedStyle.stylized;
+                document.getElementById("feed-grouped").checked = feedStyle.grouped;
                 document.getElementById("feed-grouped-row").hidden = !feedStyle.stylized;
             }
 
@@ -5698,8 +5732,12 @@
                 syncFeedStyle();
                 render();
             }
-            onSegment("feed-stylized", (on) => setFeedStyle({ stylized: !!on }));
-            onSegment("feed-grouped", (on) => setFeedStyle({ grouped: !!on }));
+            document.getElementById("feed-stylized").addEventListener("change", (e) =>
+                setFeedStyle({ stylized: e.target.checked }),
+            );
+            document.getElementById("feed-grouped").addEventListener("change", (e) =>
+                setFeedStyle({ grouped: e.target.checked }),
+            );
             syncFeedStyle();
 
             // Finds stories about the same event by the uncommon words their headlines
@@ -9035,8 +9073,9 @@
                     }
                 }
                 // Ignore when typing in an input/textarea
-                const tag = document.activeElement?.tagName;
-                if (tag === "INPUT" || tag === "TEXTAREA") return;
+                const focused = document.activeElement;
+                const tag = focused?.tagName;
+                if ((tag === "INPUT" && focused.type !== "checkbox") || tag === "TEXTAREA") return;
                 // Ignore modifier combos except Shift
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
 
