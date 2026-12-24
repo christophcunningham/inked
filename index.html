@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.2" />
+        <meta name="inked-version" content="2.3" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -2530,6 +2530,42 @@
                 bottom: calc(68px + var(--safe-bottom) + 58px);
             }
 
+            /* ── PULL TO REFRESH ── */
+            /* Pulling draws a drop of ink out from under the header. Let go and it lands,
+               then soaks along the header's edge as the sources answer. */
+            #ink-drop,
+            #ink-line {
+                position: absolute;
+                left: var(--pad);
+                right: var(--pad);
+                color: var(--ink);
+                pointer-events: none;
+            }
+            #ink-drop {
+                top: 100%;
+                width: calc(100% - 2 * var(--pad));
+                height: 1px;
+                overflow: visible;
+                clip-path: inset(0 0 -160px 0); /* never over the header itself */
+                fill: currentColor;
+            }
+            #ink-line {
+                bottom: -1px;
+                height: 2px;
+                background: currentColor;
+                opacity: 0;
+                transition:
+                    clip-path 0.6s ease-out,
+                    opacity 0.6s ease;
+            }
+            #header.dark #ink-drop,
+            #header.dark #ink-line {
+                color: rgba(255, 255, 255, 0.9);
+            }
+            .pulling .article:active {
+                opacity: 1;
+            }
+
             /* ── RESPONSIVE ── */
             @media (min-width: 640px) {
                 :root {
@@ -2845,6 +2881,8 @@
                     ›
                 </button>
             </div>
+            <svg id="ink-drop" aria-hidden="true"><path></path></svg>
+            <div id="ink-line" aria-hidden="true"></div>
         </header>
 
         <main id="main">
@@ -2960,7 +2998,7 @@
                     <button
                         class="bar-btn"
                         id="refresh-btn"
-                        onclick="refreshNow()"
+                        onclick="refreshNow() && inkLine.start()"
                         aria-label="Refresh"
                     >
                         <svg
@@ -4305,6 +4343,7 @@
             const FLUSH_MS = 500;
             const STYLIZED_FLUSH_MS = 3000; // each repaint can change the lead, so do fewer
             let refreshInFlight = null;
+            let refreshProgress = 0; // share of sources that have answered, 0 to 1
             let pendingRaw = [];
             let flushTimer = null;
             let lastFlushAt = 0;
@@ -4427,14 +4466,16 @@
                 render();
             }
 
-            // Refresh button: same as loadFeeds, but says so when there's no connection
+            // Refresh button and pull to refresh: same as loadFeeds, but says so when
+            // there's no connection. Returns whether a refresh is running.
             function refreshNow() {
                 if (navigator.onLine === false) {
                     setConnectionState(false);
                     showToast("Offline · can't refresh until you reconnect");
-                    return;
+                    return false;
                 }
                 loadFeeds();
+                return true;
             }
 
             function loadFeeds() {
@@ -4448,10 +4489,14 @@
                 const stats = { reached: 0 };
                 const loadedIds = new Set();
                 const feeds = [...FAST_DIRECT_FEEDS, ...SLOW_PROXY_FEEDS];
+                let settled = 0;
+                refreshProgress = 0;
                 refreshInFlight = Promise.allSettled(
                     feeds.map((f) => fetchFeed(f, stats).then((items) => {
                         if (items.length) loadedIds.add(f.id);
                         queueArticles(items);
+                        refreshProgress = ++settled / feeds.length;
+                        inkLine.update();
                     })),
                 ).then(() => {
                     try {
@@ -4468,6 +4513,7 @@
                     } finally {
                         btn.classList.remove("spinning");
                         refreshInFlight = null;
+                        inkLine.finish();
                     }
                 });
                 return refreshInFlight;
@@ -6522,6 +6568,239 @@
                 },
                 { passive: true },
             );
+
+            // ── Pull to refresh ───────────────────────────────────────────────────────────
+            // The ink line under the header, for refreshes you ask for: it spreads from
+            // where the drop landed and reaches both edges when every source has answered.
+            const inkLine = {
+                el: document.getElementById("ink-line"),
+                on: false,
+                x: 0,
+                start(x = this.el.offsetWidth / 2) {
+                    if (this.on) return; // already spreading
+                    this.on = true;
+                    this.x = x;
+                    this.el.style.transition = "none";
+                    this.spread(0);
+                    this.el.style.opacity = "1";
+                    this.el.offsetWidth; // apply that before the transitions come back
+                    this.el.style.transition = "";
+                    if (refreshInFlight) this.update();
+                    else this.finish();
+                },
+                spread(share) {
+                    const edge = (room) => Math.max(0, (room - SPLAT_PX) * (1 - share)) + "px";
+                    this.el.style.clipPath = `inset(0 ${edge(this.el.offsetWidth - this.x)} 0 ${edge(this.x)})`;
+                },
+                update() {
+                    if (this.on) this.spread(refreshProgress);
+                },
+                finish() {
+                    if (!this.on) return;
+                    this.on = false;
+                    this.spread(1);
+                    // Let it reach the edges, then dry
+                    setTimeout(() => {
+                        if (!this.on) this.el.style.opacity = "0";
+                    }, 600);
+                },
+            };
+
+            const SPLAT_PX = 44; // how far the drop spreads each way when it lands
+            const PULL_SNAP = 72; // how far the page must open for the drop to come loose
+
+            (function startPullToRefresh() {
+                const FALL_MS = 130;
+                const SPLAT_MS = 300;
+                const drop = document.querySelector("#ink-drop path");
+                const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+                let touch = null; // { x, y, pulling } while a finger is down at the top
+                let open = 0; // how far the page is pulled down, in px
+                let loose = false; // the drop has come off the header
+                let frame = 0;
+
+                const mix = (a, b, t) => a + (b - a) * t;
+                const easeOut = (t) => 1 - (1 - t) ** 3;
+                const circle = (x, y, r) =>
+                    `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+                function openPage(px) {
+                    open = px;
+                    const page = document.getElementById(activeTab === "images" ? "photo-grid" : "main");
+                    page.style.transform = px ? `translateY(${px}px)` : "";
+                }
+
+                // Hanging from the header by a neck that thins as it stretches
+                function hangingDrop(x) {
+                    const t = Math.min(open / PULL_SNAP, 1);
+                    const y = open * 0.58;
+                    const r = Math.min(mix(3, 9, t), y);
+                    const root = mix(20, 11, t); // half-width where it meets the header
+                    const neck = Math.min(mix(9, 0.6, t), r * 0.7);
+                    const mid = y * 0.42;
+                    const side = (s) => [
+                        [x + s * neck, 0, x + s * neck, mid * 0.5, x + s * neck, mid],
+                        [x + s * neck, y - r * 1.1, x + s * r, y - r * 0.8, x + s * r, y],
+                    ];
+                    const [l1, l2] = side(-1);
+                    const [r1, r2] = side(1);
+                    return (
+                        `M${x - root} 0C${l1}C${l2}A${r} ${r} 0 0 0 ${x + r} ${y}` +
+                        `C${r2[2]} ${r2[3]} ${r2[0]} ${r2[1]} ${x + neck} ${mid}` +
+                        `C${r1[2]} ${r1[3]} ${r1[0]} ${r1[1]} ${x + root} 0Z`
+                    );
+                }
+
+                // Off the header: a teardrop whose tail pulls in, and the bead left behind
+                function looseDrop(x, y, tail, bead) {
+                    const r = 9;
+                    const top = y - r * mix(1.1, 2.6, tail);
+                    return (
+                        `M${x} ${top}C${x} ${y - r * 1.2} ${x - r} ${y - r * 0.8} ${x - r} ${y}` +
+                        `A${r} ${r} 0 0 0 ${x + r} ${y}C${x + r} ${y - r * 0.8} ${x} ${y - r * 1.2} ${x} ${top}Z` +
+                        (bead ? `M${x - 11} 0Q${x} ${bead * 9} ${x + 11} 0Z` : "")
+                    );
+                }
+
+                // Runs step(t) with t from 0 to 1 over ms, then done()
+                function animate(ms, step, done) {
+                    cancelAnimationFrame(frame);
+                    const from = performance.now();
+                    const tick = (now) => {
+                        const t = Math.min(Math.max((now - from) / ms, 0), 1);
+                        step(t);
+                        if (t < 1) frame = requestAnimationFrame(tick);
+                        else if (done) done();
+                    };
+                    frame = requestAnimationFrame(tick);
+                }
+
+                function settle(x) {
+                    const from = open;
+                    loose = false;
+                    animate(240, (t) => {
+                        openPage(from * (1 - easeOut(t)));
+                        drop.setAttribute("d", open > 0.5 ? hangingDrop(x) : "");
+                    });
+                }
+
+                // Falls onto the page, splats, and rides it back up to the header's edge
+                function land(x) {
+                    const from = open;
+                    const y0 = from * 0.58;
+                    loose = false;
+                    const splat = () =>
+                        animate(
+                            SPLAT_MS,
+                            (t) => {
+                                openPage(from * (1 - easeOut(t)));
+                                const spread = easeOut(t);
+                                const rx = mix(10, SPLAT_PX, spread);
+                                const ry = mix(7, 1, spread);
+                                const y = open - ry;
+                                const hop = open - Math.sin(Math.PI * t) * 20 - 2;
+                                const speck = 2.2 * (1 - t);
+                                drop.setAttribute(
+                                    "d",
+                                    `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z` +
+                                        circle(x - mix(8, 40, t), hop, speck) +
+                                        circle(x + mix(8, 32, t), hop + 5 * t, speck * 0.8),
+                                );
+                            },
+                            () => {
+                                drop.setAttribute("d", "");
+                                inkLine.start(x);
+                            },
+                        );
+                    animate(
+                        FALL_MS,
+                        (t) => drop.setAttribute("d", looseDrop(x, mix(y0, from - 9, t * t), 0.4 * (1 - t), 0)),
+                        splat,
+                    );
+                }
+
+                const atTop = () =>
+                    (activeTab === "images" ? document.getElementById("images-view").scrollTop : window.scrollY) <= 0;
+                const busy = () =>
+                    document.querySelector("#info-overlay.open, #flagged-overlay.open, #almanac-overlay.open, #search-row.visible");
+
+                function onMove(e) {
+                    const dx = e.touches[0].clientX - touch.startX;
+                    const dy = e.touches[0].clientY - touch.startY;
+                    if (e.touches.length > 1) return onEnd({ type: "touchcancel" });
+                    if (!touch.pulling) {
+                        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                        // Sideways is a swipe on a story or the tabs; up is scrolling
+                        if (dy <= Math.abs(dx) || !atTop()) return stopTracking();
+                        touch.pulling = true;
+                        cancelAnimationFrame(frame);
+                        document.documentElement.classList.add("pulling");
+                    }
+                    if (e.cancelable) e.preventDefault();
+                    // Resists more the further it goes
+                    openPage(130 * (1 - Math.exp(-Math.max(0, dy - 6) / 140)));
+                    const wasLoose = loose;
+                    loose = open >= PULL_SNAP;
+                    if (loose && !wasLoose) {
+                        touch.snappedAt = performance.now();
+                        if (navigator.vibrate) navigator.vibrate(8);
+                        animate(180, (t) => {
+                            touch && loose && drop.setAttribute("d", looseDrop(touch.x, open * 0.58, 1 - t * 0.6, 1 - t));
+                        });
+                    } else if (!loose) {
+                        cancelAnimationFrame(frame);
+                        drop.setAttribute("d", hangingDrop(touch.x));
+                    } else if (performance.now() - touch.snappedAt > 180) {
+                        drop.setAttribute("d", looseDrop(touch.x, open * 0.58, 0.4, 0));
+                    }
+                }
+
+                function onEnd(e) {
+                    const { x, pulling } = touch;
+                    stopTracking();
+                    if (!pulling) return;
+                    const go = loose && e.type === "touchend" && refreshNow();
+                    if (go && !calm.matches) {
+                        land(x);
+                    } else {
+                        settle(x);
+                        if (go) inkLine.start(x);
+                    }
+                }
+
+                // Listen on the touched element itself: a repaint can take it off the page
+                // mid-pull, and its events would then stop reaching the document.
+                function stopTracking() {
+                    touch.target.removeEventListener("touchmove", onMove);
+                    touch.target.removeEventListener("touchend", onEnd);
+                    touch.target.removeEventListener("touchcancel", onEnd);
+                    document.documentElement.classList.remove("pulling");
+                    touch = null;
+                }
+
+                document.addEventListener(
+                    "touchstart",
+                    (e) => {
+                        if (touch || e.touches.length > 1 || !atTop() || busy() || e.target.closest("#tab-bar")) return;
+                        const { clientX, clientY } = e.touches[0];
+                        const line = inkLine.el.getBoundingClientRect();
+                        touch = {
+                            target: e.target,
+                            startX: clientX,
+                            startY: clientY,
+                            // The drop hangs above the finger, clear of the edges
+                            x: Math.min(Math.max(clientX - line.left, 24), line.width - 24),
+                            pulling: false,
+                        };
+                        e.target.addEventListener("touchmove", onMove, { passive: false });
+                        e.target.addEventListener("touchend", onEnd);
+                        e.target.addEventListener("touchcancel", onEnd);
+                    },
+                    { passive: true },
+                );
+                // iOS only lets a move be prevented if a listener like this was there first
+                document.addEventListener("touchmove", () => {}, { passive: false });
+            })();
 
             // ── CLOCK CITY OPTIONS ──────────────────────────────────────────
             const CLOCK_OPTIONS = [

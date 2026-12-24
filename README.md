@@ -170,6 +170,8 @@ Browser (index.html)
 
 **Fast startup** — Saved articles appear as soon as the app opens; fresh ones stream in source by source, so one slow feed never holds up the rest. If you've scrolled down while new articles arrive, the list stays put and a **↑ N new articles** button appears instead — tap it (or scroll back to the top) to see them.
 
+**Pull to refresh** — On a touchscreen, pull down from the top of the Feed or Images tab. A drop of ink stretches out from under the header where your finger is; once it snaps loose, let go to refresh. It lands and spreads into a line along the header that reaches both edges when every source has answered. The refresh button shows the same line.
+
 **Offline** — Once Ink'd has been opened online, it opens and works with no connection:
 
 - The feed shows your saved articles (up to 3 days), and the header reads **offline** instead of **live**.
