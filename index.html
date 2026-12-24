@@ -60,11 +60,9 @@
                 --rule: #cecac3;
                 --rule-heavy: #a8a49e;
                 --alert: #a63d2a;
-                /* On/off dots and switches in Settings */
+                /* On/off dots in Settings */
                 --dot-on: #3f9d45;
                 --dot-off: #c8402f;
-                --switch-on: #48702f;
-                --switch-thumb: #e2efd3;
 
                 --font-body: "Noto Serif", Georgia, serif;
                 --font-ui: "Geist", "Helvetica Neue", Arial, sans-serif;
@@ -87,8 +85,6 @@
                 --alert: #e59a86;
                 --dot-on: #6cc270;
                 --dot-off: #e0604f;
-                --switch-on: #b8d398;
-                --switch-thumb: #243812;
             }
             /* Warm theme: warm paper, same ink */
             html[data-color-theme="warm"] {
@@ -1165,11 +1161,11 @@
                     background 0.15s;
             }
             .switch:checked {
-                border-color: var(--switch-on);
-                background: var(--switch-on);
+                border-color: var(--ink);
+                background: var(--ink);
             }
             .switch:checked::after {
-                background: var(--switch-thumb);
+                background: var(--paper);
                 transform: translate(calc(-50% + 16px), -50%);
             }
             .source-entry-check:focus-visible,
