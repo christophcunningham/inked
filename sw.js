@@ -35,7 +35,6 @@ const SHELL_ASSETS = [
 const ALMANAC_HOSTS = new Set([
     "api.open-meteo.com",
     "air-quality-api.open-meteo.com",
-    "archive-api.open-meteo.com",
     "api.tidesandcurrents.noaa.gov",
 ]);
 

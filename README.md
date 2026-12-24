@@ -145,18 +145,18 @@ Browser (index.html)
 
 **Images tab** — Continuous photo grid pulling images from all RSS sources. Configurable column density (1 / 3 / 5 / 9). Tap any image to reveal the caption and article link. Header and footer collapse to slim frosted-glass bars when scrolling.
 
-**Almanac tab** — A location-aware daily conditions page in the tradition of the farmers' almanac. Uses browser geolocation (with manual city override) and stores your last location in localStorage. Powered entirely by free, no-key APIs and client-side calculation. Sections include:
+**Almanac tab** — A page of the day's conditions for your location, in the tradition of the farmers' almanac. It opens with a short written summary, then sets out the day in small charts rather than rows of numbers. Uses browser geolocation, or any city through **Change**, and remembers the last place in localStorage. All times are local to that place. On wide screens the page runs in two columns. Uses only free, no-key APIs and calculation on the device.
 
-- **Severe Weather** — NWS active alerts for your location (US only), color-coded by severity with event-appropriate icons. Hidden when no alerts are active.
-- **Weather** — Current conditions, temperature (°F/°C toggle, persisted), feels like, high/low, humidity, wind speed and direction, precipitation, UV index with category label, and AQI. Powered by Open-Meteo.
-- **Sun** — Sunrise, sunset, solar noon, dawn, dusk, golden hour, and day length. Includes a Daylight Saving Time status row (active/inactive, with countdown when within 14 days). Powered by Open-Meteo daily parameters.
-- **Moon** — Phase name with emoji glyph, illumination percentage, and cycle age. Calculated client-side from a known epoch using the 29.53-day synodic period.
-- **Night Sky** — Approximate visibility of all 7 naked-eye planets (Mercury through Neptune) in the evening or morning sky, calculated using truncated VSOP87 orbital series (Jean Meeus). Also shows seasonal evening constellations, the Sun's current astronomical zodiacal position, and Milky Way core visibility status.
-- **Upcoming** — Next moon phases, solstices, equinoxes, and major meteor shower peaks within the next 60 days. All calculated client-side.
-- **Holidays & Observances** — Next 3 upcoming holidays across US Federal, global civic, UN observances, and culturally significant dates worldwide. Moveable feasts (Chinese New Year, Ramadan, Mardi Gras, Diwali, Easter) hardcoded through 2030.
-- **Tides** — Today's high and low tide times and heights from the nearest NOAA CO-OPS station within 75 miles (US coastal only). Silently hidden inland.
-- **Migration** — Seasonal bird migration status (warblers, shorebirds, raptors, waterfowl, and more) by latitude band, plus Ruby-throated Hummingbird, Monarch Butterfly, and coastal whale migration windows.
-- **Land** — USDA hardiness zone estimate, last spring frost / first fall frost dates, current planting season status, and in-season vegetables and fruits for the current month (US only).
+- **Summary** — The weather and where it is heading, rain or snow on the way, how much the days are lengthening or shortening, the Moon tonight, and any holiday today or tomorrow.
+- **Severe Weather** — NWS active alerts for your location (US only). Hidden when there are none.
+- **Weather** — Now, the next twelve hours and the next six days, with humidity, UV index, air quality and the day's rain or snow. °F/°C toggle, remembered. Powered by Open-Meteo.
+- **Daylight** — The Sun's arc across the day with a marker for now, sunrise, solar noon and sunset, day length, first and last light (civil twilight) and golden hour.
+- **Tonight's Sky** — An engraved Moon, drawn on a canvas in the page's own ink with its seas and craters in their real places and the right phase (turned over in the southern hemisphere). Then its rise and set times, the next new and full moons, a chart of when the Moon and the naked-eye planets are up tonight, where to look for the brightest two, and the evening's constellations.
+- **Tides** — Today's tide curve with a marker for now, from the nearest NOAA CO-OPS station within 75 miles (US coasts only). Hidden inland.
+- **Coming Up** — The next seven holidays, observances, meteor showers (and whether the Moon will spoil them), solstices, equinoxes, and new and full moons, in one list. Lunar New Year, Ramadan, Diwali and Hanukkah are hardcoded through 2030; US days show only for US locations.
+- **The Season** — Vegetables and fruit in season this month and what is coming next month, plus birds, butterflies and whales on the move in your region (US only).
+
+Positions of the Sun, Moon and planets come from the `Sky` object in `index.html`: the main terms of Meeus' lunar theory and JPL's approximate planetary elements. Checked against the astronomy-engine library, rise and set times agree within a minute at ordinary latitudes, and moon phases within three minutes through 2035.
 
 **Categories** — Tabs above the source chips narrow the feed, the source chips and the Images tab to one kind of source: **Headlines · World · US · Business · Tech & Science · Climate & Health · Investigations · War · Opinion**. The choice is remembered. These come from each source's `themes` in `SOURCE_META`. In Settings you can hide any of them, and make your own from any sources you like; yours come first.
 
@@ -175,7 +175,7 @@ Browser (index.html)
 - The feed shows your saved articles (up to 3 days), and the header reads **offline** instead of **live**.
 - `••` full-text articles can still be read in place — tapping the headline expands it. Tapping any other link explains it needs a connection and offers **Flag for later**.
 - The Images tab shows the most recently viewed photos (up to 200).
-- The Almanac shows the last saved weather, sun times and tides (sun and tides stay accurate for a week). Moon, night sky, holidays, migration and land are calculated on the device anyway. Severe weather alerts are not shown from old data.
+- The Almanac shows the last saved weather and tides (tides stay accurate for a week). Everything else is calculated on the device. Severe weather alerts are not shown from old data.
 - When the connection returns, the feed refreshes automatically.
 
 **Search** — Filter the feed by keyword across headlines and full-text articles. Tap the search icon or press `S` on desktop.
