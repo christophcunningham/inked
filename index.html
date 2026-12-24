@@ -2414,27 +2414,6 @@
             .nws-severity-moderate { color: #b07d00; }
             .nws-severity-minor    { color: var(--ink-mid); }
 
-            /* Transit status link */
-            .transit-status-link {
-                font-family: var(--font-ui);
-                font-size: 10px;
-                font-weight: 500;
-                letter-spacing: 0.06em;
-                text-transform: uppercase;
-                color: var(--ink-mid);
-                text-decoration: none;
-                padding: 4px 10px;
-                border: 1px solid var(--rule-heavy);
-                white-space: nowrap;
-                flex-shrink: 0;
-                -webkit-tap-highlight-color: transparent;
-            }
-            .transit-status-link:active {
-                background: var(--ink);
-                color: var(--paper);
-                border-color: var(--ink);
-            }
-
             /* Almanac button in tab bar */
             #almanac-btn {
                 border: none;
@@ -3367,18 +3346,6 @@
             <div class="almanac-section" id="almanac-section-nws" style="display:none">
                 <div class="almanac-section-label">Severe Weather</div>
                 <div id="almanac-nws-alerts-rows"></div>
-            </div>
-
-            <!-- Transit Delays (shown only if major transit city nearby) -->
-            <div class="almanac-section" id="almanac-section-transit" style="display:none">
-                <div class="almanac-section-label">Transit</div>
-                <div id="almanac-transit-rows"><div class="almanac-loading">Checking…</div></div>
-            </div>
-
-            <!-- Airport Delays (shown only if airports within range) -->
-            <div class="almanac-section" id="almanac-section-airports" style="display:none">
-                <div class="almanac-section-label">Airport Conditions</div>
-                <div id="almanac-airports-rows"><div class="almanac-loading">Checking…</div></div>
             </div>
 
             <!-- Weather -->
@@ -7823,10 +7790,8 @@
                     loadSunMoon(),
                     loadWeather(),
                     loadTides(),
-                    loadAirports(),
                     loadNWSAlerts(),
                 ]);
-                loadTransit();
                 renderAstroEvents();
                 renderHolidays();
                 renderNightSky();
@@ -7835,13 +7800,11 @@
             }
 
             function setAlmanacSectionLoading() {
-                ['sky','moon','nightsky','weather','tides','migration','land','airports','transit','nws-alerts'].forEach(id => {
+                ['sky','moon','nightsky','weather','tides','migration','land','nws-alerts'].forEach(id => {
                     const el = document.getElementById('almanac-' + id + '-rows');
                     if (el) el.innerHTML = '<div class="almanac-loading">Loading…</div>';
                 });
                 document.getElementById('almanac-section-tides').style.display = 'none';
-                document.getElementById('almanac-section-airports').style.display = 'none';
-                document.getElementById('almanac-section-transit').style.display = 'none';
                 document.getElementById('almanac-section-nws').style.display = 'none';
             }
 
@@ -8505,283 +8468,6 @@
                 return d.toISOString().split('T')[0];
             }
 
-            // ── Transit — proximity-detected, links to official status pages ─────────────
-            const TRANSIT_SYSTEMS = [
-                // ── United States ──
-                { name: 'MTA Subway',       lat: 40.7128, lon: -74.006,  radius: 40, icon: 'subway',        url: 'https://new.mta.info/alerts' },
-                { name: 'MTA LIRR',         lat: 40.7128, lon: -74.006,  radius: 50, icon: 'train-regional', url: 'https://new.mta.info/alerts' },
-                { name: 'Metro-North',      lat: 40.7128, lon: -74.006,  radius: 50, icon: 'train-regional', url: 'https://new.mta.info/alerts' },
-                { name: 'NJ Transit',       lat: 40.7282, lon: -74.0776, radius: 45, icon: 'train-regional', url: 'https://www.njtransit.com/alerts' },
-                { name: 'PATH',             lat: 40.7282, lon: -74.0776, radius: 25, icon: 'subway',        url: 'https://www.panynj.gov/path/en/index.html' },
-                { name: 'CTA L',            lat: 41.8827, lon: -87.6233, radius: 25, icon: 'train-simple',  url: 'https://www.transitchicago.com/travel_information/systemstatus.aspx' },
-                { name: 'CTA Bus',          lat: 41.8827, lon: -87.6233, radius: 25, icon: 'subway',        url: 'https://www.transitchicago.com/travel_information/systemstatus.aspx' },
-                { name: 'Metra',            lat: 41.8827, lon: -87.6233, radius: 40, icon: 'train-regional', url: 'https://metra.com/service-alerts/' },
-                { name: 'MBTA Subway',      lat: 42.3601, lon: -71.0589, radius: 25, icon: 'subway',        url: 'https://www.mbta.com/alerts' },
-                { name: 'MBTA Commuter Rail',lat: 42.3601, lon: -71.0589, radius: 40, icon: 'train-regional', url: 'https://www.mbta.com/alerts' },
-                { name: 'WMATA Metro',      lat: 38.9072, lon: -77.0369, radius: 30, icon: 'subway',        url: 'https://www.wmata.com/service/status/index.cfm' },
-                { name: 'BART',             lat: 37.7749, lon: -122.4194,radius: 40, icon: 'subway',        url: 'https://www.bart.gov/schedules/realtime' },
-                { name: 'Muni Metro',       lat: 37.7749, lon: -122.4194,radius: 20, icon: 'train-simple',  url: 'https://www.sfmta.com/getting-around/muni/service-alerts' },
-                { name: 'Caltrain',         lat: 37.5630, lon: -122.2673,radius: 40, icon: 'train-regional', url: 'https://www.caltrain.com/alerts' },
-                { name: 'SEPTA',            lat: 39.9526, lon: -75.1652, radius: 30, icon: 'subway',        url: 'https://www5.septa.org/real-time/alert/' },
-                { name: 'SEPTA Regional Rail',lat:39.9526, lon: -75.1652, radius: 40, icon: 'train-regional', url: 'https://www5.septa.org/real-time/alert/' },
-                { name: 'Metro (LA)',        lat: 34.0522, lon: -118.2437,radius: 30, icon: 'subway',        url: 'https://www.metro.net/alerts/' },
-                { name: 'Metrolink',        lat: 34.0522, lon: -118.2437,radius: 50, icon: 'train-regional', url: 'https://metrolinktrains.com/alerts/' },
-                { name: 'MARTA',            lat: 33.7490, lon: -84.3880, radius: 25, icon: 'subway',        url: 'https://www.itsmarta.com/service-alerts.aspx' },
-                { name: 'Denver RTD',       lat: 39.7392, lon: -104.9903,radius: 25, icon: 'train-simple',  url: 'https://www.rtd-denver.com/alerts' },
-                { name: 'Sound Transit',    lat: 47.6062, lon: -122.3321,radius: 30, icon: 'train-simple',  url: 'https://www.soundtransit.org/ride-with-us/service-alerts' },
-                { name: 'TriMet MAX',       lat: 45.5231, lon: -122.6765,radius: 25, icon: 'train-simple',  url: 'https://trimet.org/alerts/' },
-                { name: 'DART',             lat: 32.7767, lon: -96.7970, radius: 25, icon: 'train-simple',  url: 'https://www.dart.org/alerts/' },
-                { name: 'Miami-Dade Transit',lat: 25.7617, lon: -80.1918, radius: 20, icon: 'subway',       url: 'https://www.miamidade.gov/transit/alerts.asp' },
-                { name: 'Minneapolis Metro Transit',lat:44.9778,lon:-93.2650,radius:20,icon:'train-simple', url: 'https://www.metrotransit.org/alerts' },
-                { name: 'Citi Bikes NYC',   lat: 40.7128, lon: -74.006,  radius: 15, icon: 'bicycle',       url: 'https://account.citibikenyc.com/access-plan' },
-
-                // ── Europe ──
-                { name: 'London Underground',lat: 51.5074, lon: -0.1278,  radius: 25, icon: 'subway',        url: 'https://tfl.gov.uk/tube-dlr-overground/status/' },
-                { name: 'London Overground', lat: 51.5074, lon: -0.1278,  radius: 30, icon: 'train-regional', url: 'https://tfl.gov.uk/tube-dlr-overground/status/' },
-                { name: 'Elizabeth line',    lat: 51.5074, lon: -0.1278,  radius: 40, icon: 'train-regional', url: 'https://tfl.gov.uk/tube-dlr-overground/status/' },
-                { name: 'National Rail (UK)',lat: 51.5074, lon: -0.1278,  radius: 60, icon: 'train-regional', url: 'https://www.nationalrail.co.uk/service_disruptions/delays_explained.aspx' },
-                { name: 'Paris Métro (RATP)',lat: 48.8566, lon: 2.3522,   radius: 20, icon: 'subway',        url: 'https://www.ratp.fr/en/plan-interactif' },
-                { name: 'RER',              lat: 48.8566, lon: 2.3522,   radius: 40, icon: 'train-regional', url: 'https://www.ratp.fr/en/plan-interactif' },
-                { name: 'U-Bahn Berlin',    lat: 52.5200, lon: 13.4050,  radius: 20, icon: 'subway',        url: 'https://www.bvg.de/en/connections/bvg-disruptions' },
-                { name: 'S-Bahn Berlin',    lat: 52.5200, lon: 13.4050,  radius: 30, icon: 'train-regional', url: 'https://www.s-bahn-berlin.de/en/travel/information' },
-                { name: 'U-Bahn Munich',    lat: 48.1351, lon: 11.5820,  radius: 20, icon: 'subway',        url: 'https://www.mvg.de/en.html' },
-                { name: 'S-Bahn Munich',    lat: 48.1351, lon: 11.5820,  radius: 30, icon: 'train-regional', url: 'https://www.mvg.de/en.html' },
-                { name: 'U-Bahn Hamburg',   lat: 53.5511, lon: 9.9937,   radius: 20, icon: 'subway',        url: 'https://www.hvv.de/en' },
-                { name: 'GVB Amsterdam',    lat: 52.3676, lon: 4.9041,   radius: 20, icon: 'subway',        url: 'https://reisinfo.gvb.nl/en' },
-                { name: 'NS Intercity',     lat: 52.3676, lon: 4.9041,   radius: 50, icon: 'train-regional', url: 'https://www.ns.nl/en/travel-information/current-situation-on-the-tracks' },
-                { name: 'Metro Madrid',     lat: 40.4168, lon: -3.7038,  radius: 20, icon: 'subway',        url: 'https://www.metromadrid.es/en/viaja_en_metro/estado_del_servicio' },
-                { name: 'Metro Barcelona',  lat: 41.3851, lon: 2.1734,   radius: 20, icon: 'subway',        url: 'https://www.tmb.cat/en/transport/metro-tram/status' },
-                { name: 'Metro Rome',       lat: 41.9028, lon: 12.4964,  radius: 20, icon: 'subway',        url: 'https://www.atac.roma.it/index.asp?lingua=ENG' },
-                { name: 'Metro Milan',      lat: 45.4642, lon: 9.1900,   radius: 20, icon: 'subway',        url: 'https://www.atm.it/en/AltreInfo/Pages/NetworkStatus.aspx' },
-                { name: 'Metro Lisbon',     lat: 38.7223, lon: -9.1393,  radius: 15, icon: 'subway',        url: 'https://www.metrolisboa.pt/en/travel/disruptions/' },
-                { name: 'Tram Vienna',      lat: 48.2082, lon: 16.3738,  radius: 20, icon: 'train-simple',  url: 'https://www.wienerlinien.at/web/wl-en' },
-                { name: 'Metro Prague',     lat: 50.0755, lon: 14.4378,  radius: 15, icon: 'subway',        url: 'https://www.dpp.cz/en' },
-                { name: 'Metro Warsaw',     lat: 52.2297, lon: 21.0122,  radius: 15, icon: 'subway',        url: 'https://www.metro.waw.pl/en' },
-                { name: 'Metro Stockholm',  lat: 59.3293, lon: 18.0686,  radius: 20, icon: 'subway',        url: 'https://www.sl.se/en/in-english/' },
-                { name: 'Metro Copenhagen', lat: 55.6761, lon: 12.5683,  radius: 15, icon: 'subway',        url: 'https://www.m.dk/#!/' },
-                { name: 'Metro Brussels',   lat: 50.8503, lon: 4.3517,   radius: 15, icon: 'subway',        url: 'https://www.stib-mivb.be/article.html?_guid=dd6ebf8e-5622-3410-8c3d-a72d22c8a72e&l=en' },
-                { name: 'Eurostar',         lat: 51.5074, lon: -0.1278,  radius: 5,  icon: 'train-regional', url: 'https://www.eurostar.com/uk-en/travel-info/service-information' },
-                { name: 'Deutsche Bahn',    lat: 52.5200, lon: 13.4050,  radius: 60, icon: 'train-regional', url: 'https://www.bahn.com/en/booking-information/travel-information/current-disruptions' },
-                { name: 'SNCF',             lat: 48.8566, lon: 2.3522,   radius: 60, icon: 'train-regional', url: 'https://www.sncf-voyageurs.com/en/our-offers/timetables-and-disruptions/' },
-                { name: 'Renfe',            lat: 40.4168, lon: -3.7038,  radius: 60, icon: 'train-regional', url: 'https://www.renfe.com/es/en' },
-
-                // ── Asia-Pacific ──
-                { name: 'Tokyo Metro',      lat: 35.6762, lon: 139.6503, radius: 20, icon: 'subway',        url: 'https://www.tokyometro.jp/en/service/status/index.html' },
-                { name: 'JR East',          lat: 35.6762, lon: 139.6503, radius: 50, icon: 'train-regional', url: 'https://traininfo.jreast.co.jp/train_info/sp/index.aspx' },
-                { name: 'Seoul Metro',      lat: 37.5665, lon: 126.9780, radius: 20, icon: 'subway',        url: 'https://www.seoulmetro.co.kr/en/' },
-                { name: 'MTR Hong Kong',    lat: 22.3193, lon: 114.1694, radius: 15, icon: 'subway',        url: 'https://www.mtr.com.hk/en/customer/services/service_status.html' },
-                { name: 'Sydney Trains',    lat: -33.8688, lon: 151.2093,radius: 30, icon: 'train-regional', url: 'https://transportnsw.info/alerts' },
-                { name: 'Melbourne Metro',  lat: -37.8136, lon: 144.9631,radius: 25, icon: 'train-simple',  url: 'https://www.ptv.vic.gov.au/disruptions/' },
-                { name: 'MRT Singapore',    lat: 1.3521,  lon: 103.8198, radius: 20, icon: 'subway',        url: 'https://www.smrt.com.sg/Trains/ServiceAdvisories' },
-            ];
-
-            function loadTransit() {
-                try {
-                    if (!almanacLat || !almanacLon) return;
-
-                    const nearby = TRANSIT_SYSTEMS.filter(s =>
-                        haversine(almanacLat, almanacLon, s.lat, s.lon) <= s.radius
-                    );
-                    if (!nearby.length) return;
-
-                    document.getElementById('almanac-section-transit').style.display = '';
-
-                    const rows = nearby.map(s => `
-                        <div class="almanac-row">
-                            <span class="almanac-row-label" style="display:flex;align-items:center;gap:7px;">
-                                <span style="color:var(--ink-light);display:flex;align-items:center;">${icon(s.icon, 15)}</span>
-                                <span>${s.name}</span>
-                            </span>
-                            <a href="${s.url}" target="_blank" rel="noopener noreferrer"
-                               style="font-family:var(--font-ui);font-size:11px;font-weight:500;color:var(--ink);text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent;">
-                                Status
-                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="display:block;opacity:0.5"><path d="M224,104a8,8,0,0,1-16,0V59.32l-82.34,82.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z"/></svg>
-                            </a>
-                        </div>`
-                    ).join('');
-
-                    document.getElementById('almanac-transit-rows').innerHTML = rows;
-                } catch(e) {
-                    document.getElementById('almanac-section-transit').style.display = 'none';
-                }
-            }
-
-            // ── Airport Delays via FAA (US only, no key) ──────────────────────────────────
-            const AIRPORTS = [
-                // Northeast
-                {iata:'JFK',name:'JFK',city:'New York',lat:40.6413,lon:-73.7781},
-                {iata:'LGA',name:'LGA',city:'New York',lat:40.7769,lon:-73.8740},
-                {iata:'EWR',name:'EWR',city:'Newark',lat:40.6895,lon:-74.1745},
-                {iata:'BOS',name:'BOS',city:'Boston',lat:42.3656,lon:-71.0096},
-                {iata:'PHL',name:'PHL',city:'Philadelphia',lat:39.8729,lon:-75.2437},
-                {iata:'BWI',name:'BWI',city:'Baltimore',lat:39.1754,lon:-76.6682},
-                {iata:'DCA',name:'DCA',city:'Washington',lat:38.8521,lon:-77.0377},
-                {iata:'IAD',name:'IAD',city:'Dulles',lat:38.9531,lon:-77.4565},
-                {iata:'BDL',name:'BDL',city:'Hartford',lat:41.9389,lon:-72.6832},
-                {iata:'PVD',name:'PVD',city:'Providence',lat:41.7272,lon:-71.4284},
-                {iata:'ALB',name:'ALB',city:'Albany',lat:42.7483,lon:-73.8017},
-                {iata:'SYR',name:'SYR',city:'Syracuse',lat:43.1112,lon:-76.1063},
-                {iata:'BUF',name:'BUF',city:'Buffalo',lat:42.9405,lon:-78.7322},
-                {iata:'ROC',name:'ROC',city:'Rochester',lat:43.1189,lon:-77.6724},
-                // Southeast
-                {iata:'ATL',name:'ATL',city:'Atlanta',lat:33.6407,lon:-84.4277},
-                {iata:'CLT',name:'CLT',city:'Charlotte',lat:35.2144,lon:-80.9473},
-                {iata:'MIA',name:'MIA',city:'Miami',lat:25.7959,lon:-80.2870},
-                {iata:'FLL',name:'FLL',city:'Fort Lauderdale',lat:26.0742,lon:-80.1506},
-                {iata:'MCO',name:'MCO',city:'Orlando',lat:28.4294,lon:-81.3089},
-                {iata:'TPA',name:'TPA',city:'Tampa',lat:27.9755,lon:-82.5332},
-                {iata:'RDU',name:'RDU',city:'Raleigh-Durham',lat:35.8776,lon:-78.7875},
-                {iata:'DCA',name:'DCA',city:'Washington DC',lat:38.8521,lon:-77.0377},
-                {iata:'MSY',name:'MSY',city:'New Orleans',lat:29.9934,lon:-90.2580},
-                {iata:'BNA',name:'BNA',city:'Nashville',lat:36.1245,lon:-86.6782},
-                {iata:'MEM',name:'MEM',city:'Memphis',lat:35.0424,lon:-89.9767},
-                {iata:'JAX',name:'JAX',city:'Jacksonville',lat:30.4941,lon:-81.6879},
-                {iata:'SDF',name:'SDF',city:'Louisville',lat:38.1744,lon:-85.7360},
-                // Midwest
-                {iata:'ORD',name:'ORD',city:'Chicago',lat:41.9742,lon:-87.9073},
-                {iata:'MDW',name:'MDW',city:'Chicago Midway',lat:41.7868,lon:-87.7522},
-                {iata:'DTW',name:'DTW',city:'Detroit',lat:42.2162,lon:-83.3554},
-                {iata:'MSP',name:'MSP',city:'Minneapolis',lat:44.8848,lon:-93.2223},
-                {iata:'STL',name:'STL',city:'St. Louis',lat:38.7487,lon:-90.3700},
-                {iata:'CLE',name:'CLE',city:'Cleveland',lat:41.4117,lon:-81.8498},
-                {iata:'CMH',name:'CMH',city:'Columbus',lat:39.9980,lon:-82.8919},
-                {iata:'IND',name:'IND',city:'Indianapolis',lat:39.7173,lon:-86.2944},
-                {iata:'MKE',name:'MKE',city:'Milwaukee',lat:42.9472,lon:-87.8966},
-                {iata:'CVG',name:'CVG',city:'Cincinnati',lat:39.0488,lon:-84.6678},
-                {iata:'PIT',name:'PIT',city:'Pittsburgh',lat:40.4915,lon:-80.2329},
-                {iata:'GRR',name:'GRR',city:'Grand Rapids',lat:42.8808,lon:-85.5228},
-                {iata:'DSM',name:'DSM',city:'Des Moines',lat:41.5340,lon:-93.6631},
-                {iata:'OMA',name:'OMA',city:'Omaha',lat:41.3032,lon:-95.8941},
-                {iata:'KCI',name:'KCI',city:'Kansas City',lat:39.2976,lon:-94.7139},
-                // South / Southwest
-                {iata:'DFW',name:'DFW',city:'Dallas-Fort Worth',lat:32.8998,lon:-97.0403},
-                {iata:'DAL',name:'DAL',city:'Dallas Love Field',lat:32.8471,lon:-96.8517},
-                {iata:'IAH',name:'IAH',city:'Houston',lat:29.9902,lon:-95.3368},
-                {iata:'HOU',name:'HOU',city:'Houston Hobby',lat:29.6454,lon:-95.2789},
-                {iata:'SAT',name:'SAT',city:'San Antonio',lat:29.5337,lon:-98.4698},
-                {iata:'AUS',name:'AUS',city:'Austin',lat:30.1975,lon:-97.6664},
-                {iata:'PHX',name:'PHX',city:'Phoenix',lat:33.4373,lon:-112.0078},
-                {iata:'TUS',name:'TUS',city:'Tucson',lat:32.1161,lon:-110.9410},
-                {iata:'ABQ',name:'ABQ',city:'Albuquerque',lat:35.0402,lon:-106.6090},
-                {iata:'DEN',name:'DEN',city:'Denver',lat:39.8561,lon:-104.6737},
-                {iata:'SLC',name:'SLC',city:'Salt Lake City',lat:40.7884,lon:-111.9778},
-                {iata:'OKC',name:'OKC',city:'Oklahoma City',lat:35.3931,lon:-97.6007},
-                {iata:'TUL',name:'TUL',city:'Tulsa',lat:36.1984,lon:-95.8881},
-                {iata:'ELP',name:'ELP',city:'El Paso',lat:31.8072,lon:-106.3779},
-                // West Coast
-                {iata:'LAX',name:'LAX',city:'Los Angeles',lat:33.9425,lon:-118.4081},
-                {iata:'SFO',name:'SFO',city:'San Francisco',lat:37.6213,lon:-122.3790},
-                {iata:'SJC',name:'SJC',city:'San Jose',lat:37.3626,lon:-121.9290},
-                {iata:'OAK',name:'OAK',city:'Oakland',lat:37.7213,lon:-122.2208},
-                {iata:'SEA',name:'SEA',city:'Seattle',lat:47.4502,lon:-122.3088},
-                {iata:'PDX',name:'PDX',city:'Portland',lat:45.5898,lon:-122.5951},
-                {iata:'SAN',name:'SAN',city:'San Diego',lat:32.7338,lon:-117.1933},
-                {iata:'LAS',name:'LAS',city:'Las Vegas',lat:36.0840,lon:-115.1537},
-                {iata:'SMF',name:'SMF',city:'Sacramento',lat:38.6954,lon:-121.5908},
-                {iata:'BUR',name:'BUR',city:'Burbank',lat:34.2007,lon:-118.3585},
-                {iata:'ONT',name:'ONT',city:'Ontario CA',lat:34.0560,lon:-117.6012},
-                {iata:'SNA',name:'SNA',city:'Orange County',lat:33.6757,lon:-117.8682},
-                {iata:'BOI',name:'BOI',city:'Boise',lat:43.5644,lon:-116.2228},
-                {iata:'RNO',name:'RNO',city:'Reno',lat:39.4991,lon:-119.7681},
-                {iata:'GEG',name:'GEG',city:'Spokane',lat:47.6199,lon:-117.5339},
-                // Mountain / Other
-                {iata:'MSO',name:'MSO',city:'Missoula',lat:46.9163,lon:-114.0906},
-                {iata:'BZN',name:'BZN',city:'Bozeman',lat:45.7775,lon:-111.1530},
-                {iata:'BIL',name:'BIL',city:'Billings',lat:45.8077,lon:-108.5430},
-                {iata:'FAR',name:'FAR',city:'Fargo',lat:46.9207,lon:-96.8158},
-                {iata:'BIS',name:'BIS',city:'Bismarck',lat:46.7727,lon:-100.7467},
-                {iata:'RAP',name:'RAP',city:'Rapid City',lat:44.0453,lon:-103.0574},
-                {iata:'COS',name:'COS',city:'Colorado Springs',lat:38.8058,lon:-104.7008},
-                // Alaska & Hawaii
-                {iata:'ANC',name:'ANC',city:'Anchorage',lat:61.1741,lon:-149.9961},
-                {iata:'FAI',name:'FAI',city:'Fairbanks',lat:64.8151,lon:-147.8762},
-                {iata:'HNL',name:'HNL',city:'Honolulu',lat:21.3187,lon:-157.9224},
-                {iata:'OGG',name:'OGG',city:'Maui',lat:20.8986,lon:-156.4305},
-                {iata:'KOA',name:'KOA',city:'Kona',lat:19.7388,lon:-156.0456},
-            ];
-
-            async function loadAirports() {
-                try {
-                    const isUS = almanacLat > 15 && almanacLat < 72 && almanacLon > -170 && almanacLon < -50;
-                    if (!isUS) return;
-
-                    // Find airports within 60 miles
-                    const nearby = AIRPORTS.filter(a => haversine(almanacLat, almanacLon, a.lat, a.lon) <= 60);
-
-                    // Deduplicate by iata
-                    const seen = new Set();
-                    const unique = nearby.filter(a => { if (seen.has(a.iata)) return false; seen.add(a.iata); return true; });
-
-                    if (!unique.length) return;
-
-                    document.getElementById('almanac-section-airports').style.display = '';
-
-                    // Fetch FAA delay data — single call returns all current US delays
-                    let delayMap = {};
-                    let faaReached = false;
-                    try {
-                        const res = await fetch('https://nasstatus.faa.gov/api/airport-delays');
-                        const data = await res.json();
-                        // Response: { AirportStatusList: [ { ARPT: 'EWR', Delays: [ { type, reason, minDelay, maxDelay } ] } ] }
-                        faaReached = true;
-                        if (data.AirportStatusList) {
-                            data.AirportStatusList.forEach(ap => {
-                                delayMap[ap.ARPT] = ap.Delays || [];
-                            });
-                        }
-                    } catch(e) {
-                        // FAA unreachable — rows below say "Unavailable" rather than "Normal"
-                    }
-
-                    const rows = unique.map(a => {
-                        const delays = delayMap[a.iata] || [];
-                        const dist = Math.round(haversine(almanacLat, almanacLon, a.lat, a.lon));
-
-                        if (!delays.length) {
-                            return almanacRow(a.iata, faaReached ? 'Normal' : 'Unavailable', a.city + ' · ' + dist + ' mi', 'airplane-takeoff2');
-                        }
-
-                        // Summarise delays
-                        const summary = delays.map(d => {
-                            const type = (d.type || '').replace(/_/g,' ');
-                            const reason = d.reason ? ' — ' + d.reason : '';
-                            const delay = d.minDelay ? ' (' + d.minDelay + (d.maxDelay && d.maxDelay !== d.minDelay ? '–' + d.maxDelay : '') + ' min)' : '';
-                            return type + reason + delay;
-                        }).join('; ');
-
-                        return `<div class="almanac-row">
-                            <span class="almanac-row-label" style="display:flex;align-items:center;gap:7px;">
-                                <span style="color:var(--ink-light);display:flex;align-items:center;">${icon('air-traffic-control', 15)}</span>
-                                <span style="color:var(--ink-mid);font-size:10px;font-weight:700;letter-spacing:0.04em;">${a.iata}</span>
-                            </span>
-                            <div style="text-align:right">
-                                <div class="almanac-row-value" style="color:#b85c00;">${delays.length > 1 ? delays.length + ' Programs' : formatDelayType(delays[0].type)}</div>
-                                <div class="almanac-row-sub">${summary.length > 60 ? summary.slice(0,57) + '…' : summary}</div>
-                            </div>
-                        </div>`;
-                    });
-
-                    document.getElementById('almanac-airports-rows').innerHTML = rows.join('');
-
-                } catch(e) {
-                    document.getElementById('almanac-section-airports').style.display = 'none';
-                }
-            }
-
-            function formatDelayType(type) {
-                if (!type) return 'Delay';
-                const map = {
-                    'Ground Delay':'Ground Delay',
-                    'Ground_Delay':'Ground Delay',
-                    'Ground Stop':'Ground Stop',
-                    'Ground_Stop':'Ground Stop',
-                    'Airspace Flow':'Airspace Flow',
-                    'Airspace_Flow_Program':'Airspace Flow',
-                    'Closure':'Closure',
-                    'Delay':'Delay',
-                };
-                return map[type] || type.replace(/_/g,' ');
-            }
             // ── NWS Severe Weather Alerts (US only, no key) ──────────────────────────────
             async function loadNWSAlerts() {
                 try {
@@ -9255,9 +8941,6 @@
                 clover:           'M211.66,165.54C225.16,159.7,232,144.37,232,120s-6.84-39.7-20.34-45.55c-11.65-5-27.24-2.23-46.46,8.35,10.58-19.22,13.39-34.81,8.35-46.46C167.7,22.84,152.37,16,128,16S88.3,22.84,82.45,36.34c-5,11.65-2.23,27.24,8.35,46.45C71.58,72.22,56,69.4,44.34,74.45,30.84,80.3,24,95.63,24,120s6.84,39.7,20.34,45.54A31,31,0,0,0,56.8,168c9.6,0,21-3.62,34-10.79C80.22,176.41,77.41,192,82.45,203.65,88.3,217.15,103.63,224,128,224s39.7-6.85,45.55-20.35a32.24,32.24,0,0,0,2.34-15c10.45,16.23,19.64,34.48,24.35,53.33A8,8,0,0,0,208,248a8.13,8.13,0,0,0,1.95-.24,8,8,0,0,0,5.82-9.7c-6.94-27.76-22.27-53.8-37.86-74.79Q189.68,168,199.2,168A31,31,0,0,0,211.66,165.54Zm-6.37-76.4C214.14,93,216,108,216,120s-1.86,27-10.7,30.86c-8.36,3.63-23.52-1.31-42.68-13.91a243.4,243.4,0,0,1-22.54-17C158.49,104.37,190.4,82.68,205.29,89.14ZM97.14,42.7C101,33.86,116,32,128,32s27,1.86,30.86,10.7c3.63,8.36-1.31,23.52-13.91,42.68a243.4,243.4,0,0,1-17,22.54C112.37,89.51,90.69,57.59,97.14,42.7ZM50.71,150.86C41.86,147,40,132,40,120s1.86-27,10.7-30.86A15.64,15.64,0,0,1,57,88c8.75,0,21.34,5.17,36.4,15.07a243.4,243.4,0,0,1,22.54,17C97.51,135.62,65.59,157.32,50.71,150.86Zm108.15,46.43C155,206.14,140,208,128,208s-27-1.86-30.86-10.7c-3.63-8.36,1.31-23.52,13.91-42.68a243.4,243.4,0,0,1,17-22.54C143.63,150.49,165.31,182.41,158.86,197.29Z',
                 boat:             'M221.06,110.59,208,106.23V56a16,16,0,0,0-16-16H136V24a8,8,0,0,0-16,0V40H64A16,16,0,0,0,48,56v50.23l-13.06,4.36A16,16,0,0,0,24,125.77V152c0,61.54,97.89,86.72,102.06,87.76a8,8,0,0,0,3.88,0C134.11,238.72,232,213.54,232,152V125.77A16,16,0,0,0,221.06,110.59ZM64,56H192v44.9L130.53,80.41a8,8,0,0,0-5.06,0L64,100.9Zm152,96c0,24.91-23.68,43-43.55,53.83A228.13,228.13,0,0,1,128,223.72,226.85,226.85,0,0,1,83.81,206C47.6,186.35,40,165.79,40,152V125.77L120,99.1V168a8,8,0,0,0,16,0V99.1l80,26.67Z',
                 globe:            'M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z',
-                'airplane-takeoff':'M176,216a8,8,0,0,1-8,8H24a8,8,0,0,1,0-16H168A8,8,0,0,1,176,216ZM247.86,93.15a8,8,0,0,1-3.76,5.39l-147.41,88a40.18,40.18,0,0,1-20.26,5.52,39.78,39.78,0,0,1-27.28-10.87l-.12-.12L13,145.8a16,16,0,0,1,4.49-26.21l3-1.47a8,8,0,0,1,6.08-.4l28.26,9.54L75,115.06,53.17,93.87A16,16,0,0,1,57.7,67.4l.32-.13,7.15-2.71a8,8,0,0,1,5.59,0L124.7,84.38,176.27,53.6a39.82,39.82,0,0,1,51.28,9.12l.12.15,18.64,23.89A8,8,0,0,1,247.86,93.15Zm-19.74-3.7-13-16.67a23.88,23.88,0,0,0-30.68-5.42l-54.8,32.72a8.06,8.06,0,0,1-6.87.64L68,80.58l-4,1.53.21.2L93.57,110.8a8,8,0,0,1-1.43,12.58L59.93,142.87a8,8,0,0,1-6.7.73l-28.67-9.67-.19.1-.37.17a.71.71,0,0,1,.13.12l36,35.26a23.85,23.85,0,0,0,28.42,3.18Z',
-                'airplane-taxiing':'M208,96H147.32L101.66,50.34A8,8,0,0,0,96,48H88A16,16,0,0,0,72.83,69.06l9,26.94H59.32L37.66,74.34A8,8,0,0,0,32,72H24A16,16,0,0,0,8.69,92.6l14.07,46.89A39.75,39.75,0,0,0,61.07,168H240a8,8,0,0,0,8-8V136A40,40,0,0,0,208,96Zm24,56H61.07a23.85,23.85,0,0,1-23-17.1L24,88h4.68l21.66,21.66A8,8,0,0,0,56,112h36.9a8,8,0,0,0,7.59-10.53L88,64h4.68l45.66,45.66A8,8,0,0,0,144,112h64a24,24,0,0,1,24,24Zm-8,48a16,16,0,1,1-16-16A16,16,0,0,1,224,200Zm-96,0a16,16,0,1,1-16-16A16,16,0,0,1,128,200Z',
-                'airplane-tilt':  'M185.33,114.21l29.14-27.42.17-.17a32,32,0,0,0-45.26-45.26c0,.06-.11.11-.17.17L141.79,70.67l-83-30.2a8,8,0,0,0-8.39,1.86l-24,24a8,8,0,0,0,1.22,12.31l63.89,42.59L76.69,136H56a8,8,0,0,0-5.65,2.34l-24,24A8,8,0,0,0,29,175.42l36.82,14.73,14.7,36.75.06.16a8,8,0,0,0,13.18,2.47l23.87-23.88A8,8,0,0,0,120,200V179.31l14.76-14.76,42.59,63.89a8,8,0,0,0,12.31,1.22l24-24a8,8,0,0,0,1.86-8.39Zm-.07,97.23-42.59-63.88A8,8,0,0,0,136.8,144c-.27,0-.53,0-.79,0a8,8,0,0,0-5.66,2.35l-24,24A8,8,0,0,0,104,176v20.69L90.93,209.76,79.43,181A8,8,0,0,0,75,176.57l-28.74-11.5L59.32,152H80a8,8,0,0,0,5.66-2.34l24-24a8,8,0,0,0-1.22-12.32L44.56,70.74l13.5-13.49,83.22,30.26a8,8,0,0,0,8.56-2L180.78,52.6A16,16,0,0,1,203.4,75.23l-32.87,30.93a8,8,0,0,0-2,8.56l30.26,83.22Z',
                 waves:            'M222.16,177.25a8,8,0,0,1-1,11.25c-17.36,14.39-32.86,19.5-47,19.5-18.58,0-34.82-8.82-49.93-17-25.35-13.76-47.24-25.64-79.07.74a8,8,0,1,1-10.22-12.31c40.17-33.28,70.32-16.92,96.93-2.48,25.35,13.75,47.24,25.63,79.07-.74A8,8,0,0,1,222.16,177.25Zm-11.27-57c-31.83,26.38-53.72,14.5-79.07.74-26.61-14.43-56.76-30.79-96.93,2.49a8,8,0,0,0,10.22,12.31c31.83-26.38,53.72-14.5,79.07-.74,15.11,8.19,31.35,17,49.93,17,14.14,0,29.64-5.11,47-19.5a8,8,0,1,0-10.22-12.31ZM45.11,79.8c31.83-26.37,53.72-14.49,79.07-.74,15.11,8.2,31.35,17,49.93,17,14.14,0,29.64-5.12,47-19.5a8,8,0,1,0-10.22-12.31c-31.83,26.38-53.72,14.5-79.07.74C105.21,50.58,75.06,34.22,34.89,67.5A8,8,0,1,0,45.11,79.8Z',
                 // ── Batch 2 ──
                 tilde:            'M222.23,130.59c-14.51,18-28.84,27.6-43.8,29.17a43,43,0,0,1-4.5.24c-19.3,0-35.39-13.1-51-25.8-14.91-12.14-29-23.61-43.7-22-10.51,1.1-21.31,8.72-33,23.28a8,8,0,0,1-12.46-10c14.51-18,28.84-27.6,43.8-29.17,21.32-2.25,38.69,11.89,55.48,25.56,14.91,12.14,29,23.62,43.7,22,10.51-1.1,21.31-8.72,33-23.28a8,8,0,1,1,12.46,10Z',
@@ -9280,17 +8963,10 @@
                 'calendar-dots':  'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-68-76a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z',
                 'calendar-dot':   'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-64-56a16,16,0,1,1-16-16A16,16,0,0,1,144,152Z',
                 // ── Batch 3 ──
-                subway:           'M224,96V208a8,8,0,0,1-16,0V96a56.06,56.06,0,0,0-56-56H104A56.06,56.06,0,0,0,48,96V208a8,8,0,0,1-16,0V96a72.08,72.08,0,0,1,72-72h48A72.08,72.08,0,0,1,224,96Zm-40,0v72a24,24,0,0,1-19.29,23.53l2.45,4.89a8,8,0,0,1-14.32,7.16L147.06,192H108.94l-5.78,11.58a8,8,0,0,1-14.32-7.16l2.45-4.89A24,24,0,0,1,72,168V96A24,24,0,0,1,96,72h64A24,24,0,0,1,184,96ZM88,96v48h80V96a8,8,0,0,0-8-8H96A8,8,0,0,0,88,96Zm32,64v16h16V160ZM96,176h8V160H88v8A8,8,0,0,0,96,176Zm72-8v-8H152v16h8A8,8,0,0,0,168,168Z',
-                'train-simple':   'M184,24H72A32,32,0,0,0,40,56V184a32,32,0,0,0,32,32h8L65.6,235.2a8,8,0,1,0,12.8,9.6L100,216h56l21.6,28.8a8,8,0,1,0,12.8-9.6L176,216h8a32,32,0,0,0,32-32V56A32,32,0,0,0,184,24ZM72,40H184a16,16,0,0,1,16,16v64H56V56A16,16,0,0,1,72,40ZM184,200H72a16,16,0,0,1-16-16V136H200v48A16,16,0,0,1,184,200ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z',
-                'train-regional': 'M223.72,117.9,201.33,35.79A16,16,0,0,0,185.89,24H70.11A16,16,0,0,0,54.67,35.79L32.28,117.9a8.08,8.08,0,0,0,0,4.2l22.39,82.11A16,16,0,0,0,70.11,216H80L65.6,235.2a8,8,0,1,0,12.8,9.6L100,216h56l21.6,28.8a8,8,0,1,0,12.8-9.6L176,216h9.89a16,16,0,0,0,15.44-11.79l22.39-82.11A8.08,8.08,0,0,0,223.72,117.9ZM70.11,40H185.89L206,113.69l-78,14.18L50,113.69Zm-19,90.14L120,142.68V200H70.11ZM185.89,200H136V142.68l68.94-12.54ZM88,88a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H96A8,8,0,0,1,88,88Z',
-                'airplane-in-flight': 'M224,216a8,8,0,0,1-8,8H72a8,8,0,1,1,0-16H216A8,8,0,0,1,224,216Zm24-80v24a8,8,0,0,1-8,8H61.07a39.75,39.75,0,0,1-38.31-28.51L8.69,92.6A16,16,0,0,1,24,72h8a8,8,0,0,1,5.65,2.34L59.32,96H81.81l-9-26.94A16,16,0,0,1,88,48h8a8,8,0,0,1,5.66,2.34L147.32,96H208A40,40,0,0,1,248,136Zm-16,0a24,24,0,0,0-24-24H144a8,8,0,0,1-5.65-2.34L92.69,64H88l12.49,37.47A8,8,0,0,1,92.91,112H56a8,8,0,0,1-5.66-2.34L28.69,88H24l14.07,46.9a23.85,23.85,0,0,0,23,17.1H232Z',
-                'air-traffic-control': 'M229.11,70.82A16,16,0,0,0,216,64H136V32h16a8,8,0,0,0,0-16H104a8,8,0,0,0,0,16h16V64H40A16,16,0,0,0,25,85.47l26.19,72a16,16,0,0,0,15,10.53H96v64a8,8,0,0,0,16,0V168h32v64a8,8,0,0,0,16,0V168h29.82a16,16,0,0,0,15-10.53l26.19-72A16,16,0,0,0,229.11,70.82ZM110.68,152,97.58,80h60.84l-13.1,72ZM40,80H81.32l13.09,72H66.18Zm149.82,72H161.59l13.09-72H216Z',
                 sailboat:         'M247.21,172.53A8,8,0,0,0,240,168H144V144h72a8,8,0,0,0,5.92-13.38L144,44.91V8a8,8,0,0,0-14.21-5l-104,128A8,8,0,0,0,32,144h96v24H16a8,8,0,0,0-6.25,13l29.6,37a15.93,15.93,0,0,0,12.49,6H204.16a15.93,15.93,0,0,0,12.49-6l29.6-37A8,8,0,0,0,247.21,172.53ZM197.92,128H144V68.69ZM48.81,128,128,30.53V128Zm155.35,80H51.84l-19.2-24H223.36Z',
                 grains:           'M208,56a87.53,87.53,0,0,0-31.85,6c-14.32-29.7-43.25-44.46-44.57-45.12a8,8,0,0,0-7.16,0c-1.33.66-30.25,15.42-44.57,45.12A87.53,87.53,0,0,0,48,56a8,8,0,0,0-8,8v80a88,88,0,0,0,176,0V64A8,8,0,0,0,208,56ZM120,215.56A72.1,72.1,0,0,1,56,144V128.44A72.1,72.1,0,0,1,120,200Zm0-66.1a88,88,0,0,0-64-37.09V72.44A72.1,72.1,0,0,1,120,144ZM94.15,69.11c9.22-19.21,26.41-31.33,33.85-35.9,7.44,4.58,24.63,16.7,33.84,35.9A88.61,88.61,0,0,0,128,107.36,88.57,88.57,0,0,0,94.15,69.11ZM200,144a72.1,72.1,0,0,1-64,71.56V200a72.1,72.1,0,0,1,64-71.56Zm0-31.63a88,88,0,0,0-64,37.09V144a72.1,72.1,0,0,1,64-71.56Z',
                 acorn:            'M232,104a56.06,56.06,0,0,0-56-56H136a24,24,0,0,1,24-24,8,8,0,0,0,0-16,40,40,0,0,0-40,40H80a56.06,56.06,0,0,0-56,56,16,16,0,0,0,8,13.83V128c0,35.53,33.12,62.12,59.74,83.49C103.66,221.07,120,234.18,120,240a8,8,0,0,0,16,0c0-5.82,16.34-18.93,28.26-28.51C190.88,190.12,224,163.53,224,128V117.83A16,16,0,0,0,232,104ZM80,64h96a40.06,40.06,0,0,1,40,40H40A40,40,0,0,1,80,64Zm74.25,135c-10.62,8.52-20,16-26.25,23.37-6.25-7.32-15.63-14.85-26.25-23.37C77.8,179.79,48,155.86,48,128v-8H208v8C208,155.86,178.2,179.79,154.25,199Z',
                 island:           'M238.25,229A8,8,0,0,1,227,230.25c-.37-.3-38.82-30.25-99-30.25S29.36,230,29,230.26a8,8,0,0,1-10-12.51c1.63-1.3,38.52-30.26,98.29-33.45A119.94,119.94,0,0,1,114,146.37c1.74-21.71,10.92-50.63,43-72.48A64.65,64.65,0,0,0,140.26,72c-19,.62-30.94,11.71-36.5,33.92A8,8,0,0,1,96,112a7.64,7.64,0,0,1-1.94-.24,8,8,0,0,1-5.82-9.7c9.25-36.95,33.11-45.42,51.5-46a81.48,81.48,0,0,1,21.68,2.45c-3.83-6.33-9.43-12.93-17.21-16.25-10-4.24-22.17-2.39-36.31,5.51a8,8,0,0,1-7.8-14c18.74-10.45,35.72-12.54,50.48-6.2,12.49,5.36,20.73,15.78,25.87,25,6.18-9.64,13.88-16.17,22.39-18.94,11.86-3.87,24.64-.72,38,9.37a8,8,0,0,1-9.64,12.76c-8.91-6.73-16.77-9.06-23.35-6.93-7.29,2.35-12.87,10-16.37,16.61A70.46,70.46,0,0,1,208,73.07c14.61,8.35,32,26.05,32,62.94a8,8,0,0,1-16,0c0-23.46-8.07-40-24-49a50.49,50.49,0,0,0-5.75-2.8,55.64,55.64,0,0,1,5.06,33.06,59.41,59.41,0,0,1-8.86,23.41,8,8,0,0,1-13.09-9.2c.74-1.09,16.33-24.38-3.26-49.37-27,15.21-41.89,37.25-44.16,65.59a104.27,104.27,0,0,0,3.83,36.44c62.65,1.81,101.52,32.33,103.2,33.66A8,8,0,0,1,238.25,229ZM24,140a28,28,0,1,1,28,28A28,28,0,0,1,24,140Zm16,0a12,12,0,1,0,12-12A12,12,0,0,0,40,140Z',
-                bicycle:          'M208,112a47.81,47.81,0,0,0-16.93,3.09L165.93,72H192a8,8,0,0,1,8,8,8,8,0,0,0,16,0,24,24,0,0,0-24-24H152a8,8,0,0,0-6.91,12l11.65,20H99.26L82.91,60A8,8,0,0,0,76,56H48a8,8,0,0,0,0,16H71.41L85.12,95.51,69.41,117.06a48.13,48.13,0,1,0,12.92,9.44l11.59-15.9L125.09,164A8,8,0,1,0,138.91,156l-30.32-52h57.48l11.19,19.17A48,48,0,1,0,208,112ZM80,160a32,32,0,1,1-20.21-29.74l-18.25,25a8,8,0,1,0,12.92,9.42l18.25-25A31.88,31.88,0,0,1,80,160Zm128,32a32,32,0,0,1-22.51-54.72L201.09,164A8,8,0,1,0,214.91,156L199.3,129.21A32,32,0,1,1,208,192Z',
-                'airplane-takeoff2': 'M176,216a8,8,0,0,1-8,8H24a8,8,0,0,1,0-16H168A8,8,0,0,1,176,216ZM247.86,93.15a8,8,0,0,1-3.76,5.39l-147.41,88a40.18,40.18,0,0,1-20.26,5.52,39.78,39.78,0,0,1-27.28-10.87l-.12-.12L13,145.8a16,16,0,0,1,4.49-26.21l3-1.47a8,8,0,0,1,6.08-.4l28.26,9.54L75,115.06,53.17,93.87A16,16,0,0,1,57.7,67.4l.32-.13,7.15-2.71a8,8,0,0,1,5.59,0L124.7,84.38,176.27,53.6a39.82,39.82,0,0,1,51.28,9.12l.12.15,18.64,23.89A8,8,0,0,1,247.86,93.15Zm-19.74-3.7-13-16.67a23.88,23.88,0,0,0-30.68-5.42l-54.8,32.72a8.06,8.06,0,0,1-6.87.64L68,80.58l-4,1.53.21.2L93.57,110.8a8,8,0,0,1-1.43,12.58L59.93,142.87a8,8,0,0,1-6.7.73l-28.67-9.67-.19.1-.37.17a.71.71,0,0,1,.13.12l36,35.26a23.85,23.85,0,0,0,28.42,3.18Z',
                 orange:           'M165.87,72.58A64.06,64.06,0,0,0,200,16a8,8,0,0,0-8-8h-8a64,64,0,0,0-56,33.06A64,64,0,0,0,72,8H64a8,8,0,0,0,0,16h8a48.08,48.08,0,0,1,47.4,40.42,88,88,0,1,0,46.47,8.16ZM183.33,24a48.09,48.09,0,0,1-46.66,40A48.09,48.09,0,0,1,183.33,24ZM128,224a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,224Zm55.89-62.68a57.5,57.5,0,0,1-46.57,46.57A8.52,8.52,0,0,1,136,208a8,8,0,0,1-1.31-15.89,41.29,41.29,0,0,0,33.43-33.43,8,8,0,0,1,15.78,2.64Z',
                 plant:            'M247.63,47.89a8,8,0,0,0-7.52-7.52c-51.76-3-93.32,12.74-111.18,42.22-11.8,19.49-11.78,43.16-.16,65.74a71.34,71.34,0,0,0-14.17,27L98.33,159c7.82-16.33,7.52-33.35-1-47.49-13.2-21.79-43.67-33.47-81.5-31.25a8,8,0,0,0-7.52,7.52c-2.23,37.83,9.46,68.3,31.25,81.5A45.82,45.82,0,0,0,63.44,176,54.58,54.58,0,0,0,87,170.33l25,25V224a8,8,0,0,0,16,0V194.51a55.61,55.61,0,0,1,12.27-35,73.91,73.91,0,0,0,33.31,8.4,60.9,60.9,0,0,0,31.83-8.86C234.89,141.21,250.67,99.65,247.63,47.89ZM47.81,155.6C32.47,146.31,23.79,124.32,24,96c28.32-.24,50.31,8.47,59.6,23.81,4.85,8,5.64,17.33,2.46,26.94L61.65,122.34a8,8,0,0,0-11.31,11.31l24.41,24.41C65.14,161.24,55.82,160.45,47.81,155.6Zm149.31-10.22c-13.4,8.11-29.15,8.73-45.15,2l53.69-53.7a8,8,0,0,0-11.31-11.31L140.65,136c-6.76-16-6.15-31.76,2-45.15,13.94-23,47-35.82,89.33-34.83C232.94,98.34,220.14,131.44,197.12,145.38Z',
                 carrot:           'M232,64H203.31l26.35-26.34a8,8,0,0,0-11.32-11.32L192,52.69V24a8,8,0,0,0-16,0V56.57a64,64,0,0,0-77.2,10.12l0,0,0,0,0,0c-40.1,39.39-70.25,133.08-73.19,142.45a16,16,0,0,0,21.26,21.26c9.37-2.94,103.18-33.13,142.47-73.21A64,64,0,0,0,199.43,80H232a8,8,0,0,0,0-16Zm-54.12,82c-8.94,9.12-21.25,17.8-34.85,25.73l-25.38-25.39a8,8,0,0,0-11.32,11.32l22.09,22.09c-40.87,21.19-86.32,35.42-87,35.63A7.93,7.93,0,0,0,40,216a7.93,7.93,0,0,0,.59-1.41c.29-.93,28-89.58,64-130.67l33.77,33.77a8,8,0,0,0,11.32-11.32L116.18,72.88A48,48,0,0,1,177.88,146Z',

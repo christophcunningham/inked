@@ -148,8 +148,6 @@ Browser (index.html)
 **Almanac tab** — A location-aware daily conditions page in the tradition of the farmers' almanac. Uses browser geolocation (with manual city override) and stores your last location in localStorage. Powered entirely by free, no-key APIs and client-side calculation. Sections include:
 
 - **Severe Weather** — NWS active alerts for your location (US only), color-coded by severity with event-appropriate icons. Hidden when no alerts are active.
-- **Transit** — Nearby subway, rail, and bikeshare agencies with direct links to their live status pages. Covers 60+ agencies across the US, UK, Europe, Japan, Australia, and Canada. Detected by proximity.
-- **Airport Conditions** — FAA delay programs for all airports within 60 miles (US only). Normal status vs. Ground Delay / Ground Stop / Airspace Flow, with reason and delay window when available.
 - **Weather** — Current conditions, temperature (°F/°C toggle, persisted), feels like, high/low, humidity, wind speed and direction, precipitation, UV index with category label, and AQI. Powered by Open-Meteo.
 - **Sun** — Sunrise, sunset, solar noon, dawn, dusk, golden hour, and day length. Includes a Daylight Saving Time status row (active/inactive, with countdown when within 14 days). Powered by Open-Meteo daily parameters.
 - **Moon** — Phase name with emoji glyph, illumination percentage, and cycle age. Calculated client-side from a known epoch using the 29.53-day synodic period.
@@ -177,7 +175,7 @@ Browser (index.html)
 - The feed shows your saved articles (up to 3 days), and the header reads **offline** instead of **live**.
 - `••` full-text articles can still be read in place — tapping the headline expands it. Tapping any other link explains it needs a connection and offers **Flag for later**.
 - The Images tab shows the most recently viewed photos (up to 200).
-- The Almanac shows the last saved weather, sun times and tides (sun and tides stay accurate for a week). Moon, night sky, holidays, migration and land are calculated on the device anyway. Severe weather alerts and airport delays are not shown from old data.
+- The Almanac shows the last saved weather, sun times and tides (sun and tides stay accurate for a week). Moon, night sky, holidays, migration and land are calculated on the device anyway. Severe weather alerts are not shown from old data.
 - When the connection returns, the feed refreshes automatically.
 
 **Search** — Filter the feed by keyword across headlines and full-text articles. Tap the search icon or press `S` on desktop.
