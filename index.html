@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.0" />
+        <meta name="inked-version" content="2.1" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -28,6 +28,9 @@
                 var barColor = { dark: "#2b2828", warm: "#f3cbb0", green: "#d3dec6" }[savedTheme];
                 if (barColor)
                     document.querySelector('meta[name="theme-color"]').setAttribute("content", barColor);
+                // With no clocks the header is centered; know that before first paint too
+                document.documentElement.setAttribute(
+                    "data-clocks", localStorage.getItem("inked_clock_count") || "4");
             } catch (e) {}
         </script>
         <link rel="manifest" href="manifest.json" />
@@ -161,7 +164,7 @@
                 flex-direction: column;
                 align-items: flex-end;
                 gap: 2px;
-                min-width: 180px;
+                white-space: nowrap;
             }
             #dateline-weekday {
                 font-family: var(--font-ui);
@@ -185,6 +188,7 @@
                 display: none;
             }
             #dateline-time {
+                display: none; /* the clocks tell the time; shown when there are none */
                 font-family: var(--font-ui);
                 font-size: 9px;
                 font-weight: 400;
@@ -287,6 +291,35 @@
                 display: flex;
                 align-items: flex-start;
                 gap: 14px;
+                min-height: 45px; /* the clocks are drawn by script; hold their space */
+            }
+
+            html[data-clocks="5"] #clocks-group {
+                gap: clamp(8px, 2.5vw, 14px);
+            }
+
+            /* No clocks: the wordmark, date and time are centered instead */
+            html[data-clocks="0"] #clocks-group {
+                display: none;
+            }
+            html[data-clocks="0"] #header-row {
+                flex-direction: column-reverse;
+                align-items: center;
+            }
+            html[data-clocks="0"] #wordmark-group {
+                align-items: center;
+                gap: 7px;
+            }
+            html[data-clocks="0"] #wordmark-dateline {
+                flex-direction: row;
+                gap: 12px;
+            }
+            html[data-clocks="0"] #dateline-time {
+                display: block;
+                letter-spacing: 0.08em;
+            }
+            html[data-clocks="0"] #ticker-line {
+                justify-content: center;
             }
 
             .clock-item {
@@ -464,7 +497,7 @@
                 user-select: none;
             }
 
-            /* Topic tabs: choose which kinds of source the feed shows */
+            /* Category tabs: choose which kinds of source the feed shows */
             #theme-bar {
                 display: flex;
                 gap: 16px;
@@ -955,7 +988,7 @@
                 flex-direction: column;
             }
 
-            /* Collapsible sections (Sources, Help & About) */
+            /* Collapsible sections (Categories, Sources, Help & About) */
             .settings-section {
                 border-top: 1px solid var(--rule-heavy);
             }
@@ -991,6 +1024,7 @@
             .settings-section[open] > summary::after {
                 transform: translateY(2px) rotate(225deg);
             }
+            #categories-summary,
             #sources-summary {
                 font-weight: 400;
                 font-size: 11px;
@@ -1104,13 +1138,13 @@
                 transform: rotate(40deg);
             }
 
-            #sources-toggle-row {
+            .section-actions {
                 display: flex;
                 justify-content: flex-end;
                 padding-bottom: 12px;
                 border-bottom: 1px solid var(--rule);
             }
-            #sources-toggle-btn {
+            .small-btn {
                 font-family: var(--font-ui);
                 font-size: 9px;
                 font-weight: 400;
@@ -1123,11 +1157,110 @@
                 cursor: pointer;
                 -webkit-tap-highlight-color: transparent;
             }
-            #sources-toggle-btn:active {
+            .small-btn:active {
                 background: var(--ink);
                 color: var(--paper);
                 border-color: var(--ink);
             }
+            .small-btn:disabled {
+                opacity: 0.4;
+                pointer-events: none;
+            }
+
+            /* Categories: one row each, and the editor for your own */
+            .category-row {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto 13px;
+                align-items: center;
+                column-gap: 14px;
+                min-height: 34px;
+                border-bottom: 1px solid var(--rule);
+                font-family: var(--font-ui);
+                font-size: 10px;
+                color: var(--ink-light);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .category-name {
+                font-size: 12px;
+                color: var(--ink);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .category-row.disabled .category-name {
+                text-decoration: line-through;
+                color: var(--ink-light);
+            }
+            .category-edit {
+                padding: 6px 0;
+                border: none;
+                background: transparent;
+                font: inherit;
+                color: var(--ink-mid);
+                text-decoration: underline;
+                text-underline-offset: 3px;
+                cursor: pointer;
+            }
+            .category-editor {
+                padding: 16px 0;
+                border-bottom: 1px solid var(--rule);
+            }
+            #category-name {
+                width: 100%;
+                padding: 8px 10px;
+                border: 1px solid var(--rule-heavy);
+                border-radius: 0;
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 16px; /* smaller makes iOS zoom in */
+                color: var(--ink);
+                outline: none;
+            }
+            #category-name:focus {
+                border-color: var(--ink);
+            }
+            #category-name::placeholder {
+                color: var(--ink-light);
+            }
+            .category-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 14px 0;
+            }
+            .category-chip {
+                padding: 5px 10px;
+                border: 1px solid var(--rule-heavy);
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 10px;
+                color: var(--ink-mid);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .category-chip.active {
+                background: var(--ink);
+                border-color: var(--ink);
+                color: var(--paper);
+            }
+            /* Stays in view while you pick from the long list of sources */
+            .category-editor-actions {
+                position: sticky;
+                bottom: -12px; /* down to the tab bar, past the page's bottom padding */
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 0;
+                background: var(--paper);
+            }
+            #category-hint {
+                flex: 1;
+                font-family: var(--font-ui);
+                font-size: 10px;
+                color: var(--ink-light);
+            }
+
             .info-description {
                 margin-top: 16px;
                 font-family: var(--font-body);
@@ -1165,6 +1298,10 @@
             /* Drop grid controls down to optically match clock face position */
             #header.dark #grid-controls {
                 padding-top: 6px;
+            }
+
+            html[data-clocks="0"] #header.dark #grid-controls {
+                padding-top: 14px;
             }
 
             #header.dark .clock-circle {
@@ -1625,14 +1762,23 @@
                 display: block;
             }
 
-            /* ── CLOCKS SETTINGS ROW ── */
-            #clocks-config-row {
+            /* ── CLOCKS AND FEED STYLE ROWS ── */
+            .settings-group {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 32px;
+            }
+            .settings-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                margin-bottom: 32px;
+                gap: 12px;
             }
-            #clocks-config-label {
+            .settings-row[hidden] {
+                display: none;
+            }
+            .settings-label {
                 font-family: var(--font-ui);
                 font-size: 9px;
                 font-weight: 400;
@@ -1644,6 +1790,38 @@
             #clocks-config-selects {
                 display: flex;
                 gap: 6px;
+            }
+            .settings-note {
+                max-width: 52ch;
+                font-family: var(--font-ui);
+                font-size: 11px;
+                line-height: 1.5;
+                color: var(--ink-light);
+            }
+            .seg {
+                display: flex;
+            }
+            .seg-btn {
+                min-width: 34px;
+                height: 26px;
+                padding: 0 10px;
+                border: 1px solid var(--rule-heavy);
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 9px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--ink-mid);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .seg-btn + .seg-btn {
+                border-left: none;
+            }
+            .seg-btn.active {
+                background: var(--ink);
+                border-color: var(--ink);
+                color: var(--paper);
             }
 
             /* ── CUSTOM CLOCK DROPDOWN ── */
@@ -2366,318 +2544,175 @@
                     width: 75%;
                 }
             }
+
+            /* ── STYLIZED FEED ── */
+            /* Newspaper blocks: one large lead, a few mid-size stories beside it, and the
+               rest in ruled columns below. On phones it's one column in three sizes. */
+            .np-head {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 16px;
+                margin-top: 34px;
+                padding: 9px 0 8px;
+                border-top: 4px double var(--ink);
+                border-bottom: 1px solid var(--rule-heavy);
+            }
+            .np-head:first-child {
+                margin-top: 16px;
+            }
+            .np-head h2 {
+                font-family: var(--font-body);
+                font-size: 19px;
+                font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: -0.01em;
+            }
+            .np-head button {
+                flex-shrink: 0;
+                border: none;
+                background: transparent;
+                font-family: var(--font-ui);
+                font-size: 11px;
+                color: var(--ink-mid);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .np-head button:hover {
+                color: var(--ink);
+            }
+            .np-block + .np-block {
+                border-top: 1px solid var(--ink);
+            }
+            .newspaper .article {
+                padding: 16px 0 14px;
+                border-bottom: none;
+            }
+            .newspaper .article-swipe-wrap {
+                border-bottom: 1px solid var(--rule); /* here, the wrap's own clipping can't hide it */
+            }
+            .newspaper .article-headline {
+                font-size: 17px;
+                line-height: 1.25;
+                margin-bottom: 6px;
+                overflow-wrap: break-word;
+            }
+            .newspaper .article-meta {
+                font-size: 12px;
+            }
+            .newspaper .article-hover-flag {
+                bottom: 8px;
+            }
+            .newspaper .np-side .article-headline {
+                font-size: 21px;
+                line-height: 1.2;
+            }
+            .newspaper .np-lead .article-headline {
+                font-size: 32px;
+                font-weight: 700;
+                line-height: 1.08;
+                letter-spacing: -0.02em;
+                text-wrap: balance;
+                margin-bottom: 10px;
+            }
+            .newspaper .np-lead .article-headline.long {
+                font-size: 25px;
+                line-height: 1.15;
+            }
+            .np-photo {
+                display: block;
+                width: 100%;
+                aspect-ratio: 16 / 9;
+                object-fit: cover;
+                margin-bottom: 14px;
+                background: var(--paper-dim);
+            }
+            @media (min-width: 640px) {
+                .np-head h2 {
+                    font-size: 22px;
+                }
+                .np-top {
+                    display: grid;
+                    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+                    border-bottom: 1px solid var(--rule);
+                }
+                .np-top .np-lead {
+                    padding-right: 24px;
+                }
+                .np-top .np-side {
+                    padding-left: 24px;
+                    border-left: 1px solid var(--rule);
+                }
+                /* Every other block puts its lead on the right */
+                .np-block.flip .np-top {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+                }
+                .np-block.flip .np-lead {
+                    order: 1;
+                    padding: 0 0 0 24px;
+                    border-left: 1px solid var(--rule);
+                }
+                .np-block.flip .np-side {
+                    padding: 0 24px 0 0;
+                    border-left: none;
+                }
+                .np-top .np-lead .article-swipe-wrap,
+                .np-top .np-side > :last-child {
+                    border-bottom: none;
+                }
+                /* No photo: the lead headline runs the full width, centered */
+                .np-lead.wide .article {
+                    padding: 28px 0 24px;
+                    text-align: center;
+                }
+                .np-lead.wide .article-archives {
+                    justify-content: center;
+                }
+                .np-lead.wide .article-body {
+                    text-align: left;
+                }
+                .newspaper .np-lead .article-headline {
+                    font-size: 36px;
+                }
+                .newspaper .np-lead.wide .article-headline {
+                    font-size: 44px;
+                }
+                .newspaper .np-lead .article-headline.long,
+                .newspaper .np-lead.wide .article-headline.long {
+                    font-size: 30px;
+                }
+                .np-briefs {
+                    columns: 2;
+                    column-gap: 48px;
+                    column-rule: 1px solid var(--rule);
+                    padding-bottom: 8px;
+                }
+                .np-briefs > * {
+                    break-inside: avoid;
+                }
+            }
+            @media (min-width: 1000px) {
+                .np-briefs {
+                    columns: 3;
+                }
+                .newspaper .np-lead .article-headline {
+                    font-size: 42px;
+                }
+                .newspaper .np-lead.wide .article-headline {
+                    font-size: 54px;
+                }
+                .newspaper .np-lead .article-headline.long,
+                .newspaper .np-lead.wide .article-headline.long {
+                    font-size: 34px;
+                }
+            }
         </style>
     </head>
     <body>
         <header id="header">
             <div id="header-row">
                 <div id="header-left">
-                    <div id="clocks-group">
-                        <div class="clock-item">
-                            <svg
-                                class="clock-face"
-                                id="clock-c1"
-                                viewBox="0 0 30 30"
-                            >
-                                <defs>
-                                    <radialGradient
-                                        id="night-grad-c1"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                    <radialGradient
-                                        id="night-grad-dark-c1"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                </defs>
-                                <circle
-                                    id="face-c1"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                    fill="transparent"
-                                />
-                                <circle
-                                    class="clock-circle"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                />
-                                <g id="ticks-c1"></g>
-                                <polygon
-                                    class="clock-hand-hour"
-                                    id="hr-c1"
-                                    points="14.1,15 14.55,7.5 15.45,7.5 15.9,15"
-                                />
-                                <polygon
-                                    class="clock-hand-minute"
-                                    id="min-c1"
-                                    points="14.3,15 14.55,3 15.45,3 15.7,15"
-                                />
-                                <circle
-                                    class="clock-center"
-                                    cx="15"
-                                    cy="15"
-                                    r="0.9"
-                                />
-                                <polygon
-                                    class="clock-hand-second"
-                                    id="sec-c1"
-                                    points="14.7,18 14.9,3.5 15.1,3.5 15.3,18"
-                                />
-                            </svg>
-                            <span class="clock-label" id="label-c1">NYC</span>
-                        </div>
-                        <div class="clock-item">
-                            <svg
-                                class="clock-face"
-                                id="clock-c2"
-                                viewBox="0 0 30 30"
-                            >
-                                <defs>
-                                    <radialGradient
-                                        id="night-grad-c2"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                    <radialGradient
-                                        id="night-grad-dark-c2"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                </defs>
-                                <circle
-                                    id="face-c2"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                    fill="transparent"
-                                />
-                                <circle
-                                    class="clock-circle"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                />
-                                <g id="ticks-c2"></g>
-                                <polygon
-                                    class="clock-hand-hour"
-                                    id="hr-c2"
-                                    points="14.1,15 14.55,7.5 15.45,7.5 15.9,15"
-                                />
-                                <polygon
-                                    class="clock-hand-minute"
-                                    id="min-c2"
-                                    points="14.3,15 14.55,3 15.45,3 15.7,15"
-                                />
-                                <circle
-                                    class="clock-center"
-                                    cx="15"
-                                    cy="15"
-                                    r="0.9"
-                                />
-                                <polygon
-                                    class="clock-hand-second"
-                                    id="sec-c2"
-                                    points="14.7,18 14.9,3.5 15.1,3.5 15.3,18"
-                                />
-                            </svg>
-                            <span class="clock-label" id="label-c2">LON</span>
-                        </div>
-                        <div class="clock-item">
-                            <svg
-                                class="clock-face"
-                                id="clock-c3"
-                                viewBox="0 0 30 30"
-                            >
-                                <defs>
-                                    <radialGradient
-                                        id="night-grad-c3"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                    <radialGradient
-                                        id="night-grad-dark-c3"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                </defs>
-                                <circle
-                                    id="face-c3"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                    fill="transparent"
-                                />
-                                <circle
-                                    class="clock-circle"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                />
-                                <g id="ticks-c3"></g>
-                                <polygon
-                                    class="clock-hand-hour"
-                                    id="hr-c3"
-                                    points="14.1,15 14.55,7.5 15.45,7.5 15.9,15"
-                                />
-                                <polygon
-                                    class="clock-hand-minute"
-                                    id="min-c3"
-                                    points="14.3,15 14.55,3 15.45,3 15.7,15"
-                                />
-                                <circle
-                                    class="clock-center"
-                                    cx="15"
-                                    cy="15"
-                                    r="0.9"
-                                />
-                                <polygon
-                                    class="clock-hand-second"
-                                    id="sec-c3"
-                                    points="14.7,18 14.9,3.5 15.1,3.5 15.3,18"
-                                />
-                            </svg>
-                            <span class="clock-label" id="label-c3">BEY</span>
-                        </div>
-                        <div class="clock-item">
-                            <svg
-                                class="clock-face"
-                                id="clock-c4"
-                                viewBox="0 0 30 30"
-                            >
-                                <defs>
-                                    <radialGradient
-                                        id="night-grad-c4"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                    <radialGradient
-                                        id="night-grad-dark-c4"
-                                        cx="50%"
-                                        cy="50%"
-                                        r="50%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="#4a4844"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="#2a2824"
-                                        />
-                                    </radialGradient>
-                                </defs>
-                                <circle
-                                    id="face-c4"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                    fill="transparent"
-                                />
-                                <circle
-                                    class="clock-circle"
-                                    cx="15"
-                                    cy="15"
-                                    r="13"
-                                />
-                                <g id="ticks-c4"></g>
-                                <polygon
-                                    class="clock-hand-hour"
-                                    id="hr-c4"
-                                    points="14.1,15 14.55,7.5 15.45,7.5 15.9,15"
-                                />
-                                <polygon
-                                    class="clock-hand-minute"
-                                    id="min-c4"
-                                    points="14.3,15 14.55,3 15.45,3 15.7,15"
-                                />
-                                <circle
-                                    class="clock-center"
-                                    cx="15"
-                                    cy="15"
-                                    r="0.9"
-                                />
-                                <polygon
-                                    class="clock-hand-second"
-                                    id="sec-c4"
-                                    points="14.7,18 14.9,3.5 15.1,3.5 15.3,18"
-                                />
-                            </svg>
-                            <span class="clock-label" id="label-c4">TYO</span>
-                        </div>
-                    </div>
+                    <div id="clocks-group"></div>
                     <div id="sort-group" style="display: none">
                         <span id="sort-label">Sort</span>
                         <button
@@ -2746,7 +2781,7 @@
                         <div id="wordmark-dateline">
                             <span id="dateline-weekday"></span>
                             <span id="dateline-date"></span>
-                            <span id="dateline-time" style="display:none;"></span>
+                            <span id="dateline-time"></span>
                         </div>
                     </div>
             </div>
@@ -2764,18 +2799,7 @@
                     <span id="ticker-live-label">live</span>
                 </div>
             </div>
-            <div id="theme-bar">
-                <button class="theme-tab" data-theme="" onclick="setThemeFilter('')">All topics</button>
-                <button class="theme-tab" data-theme="headlines" onclick="setThemeFilter('headlines')">Headlines</button>
-                <button class="theme-tab" data-theme="world" onclick="setThemeFilter('world')">World</button>
-                <button class="theme-tab" data-theme="us" onclick="setThemeFilter('us')">US</button>
-                <button class="theme-tab" data-theme="business" onclick="setThemeFilter('business')">Business</button>
-                <button class="theme-tab" data-theme="techscience" onclick="setThemeFilter('techscience')">Tech &amp; Science</button>
-                <button class="theme-tab" data-theme="climatehealth" onclick="setThemeFilter('climatehealth')">Climate &amp; Health</button>
-                <button class="theme-tab" data-theme="investigations" onclick="setThemeFilter('investigations')">Investigations</button>
-                <button class="theme-tab" data-theme="war" onclick="setThemeFilter('war')">War</button>
-                <button class="theme-tab" data-theme="opinion" onclick="setThemeFilter('opinion')">Opinion</button>
-            </div>
+            <div id="theme-bar"></div>
             <div id="source-bar-wrap">
                 <button id="src-scroll-left" onclick="scrollSourceBar(-1)">
                     ‹
@@ -3054,20 +3078,66 @@
                 </div>
             </div>
             <!-- Clocks config -->
-            <div id="clocks-config-row">
-                <span id="clocks-config-label">Clocks</span>
-                <div id="clocks-config-selects">
-                    <div class="clock-dd" id="clock-dd-c1"><button class="clock-dd-btn" id="clock-dd-btn-c1">NYC</button><div class="clock-dd-panel" id="clock-dd-panel-c1"></div></div>
-                    <div class="clock-dd" id="clock-dd-c2"><button class="clock-dd-btn" id="clock-dd-btn-c2">LON</button><div class="clock-dd-panel" id="clock-dd-panel-c2"></div></div>
-                    <div class="clock-dd" id="clock-dd-c3"><button class="clock-dd-btn" id="clock-dd-btn-c3">BEY</button><div class="clock-dd-panel" id="clock-dd-panel-c3"></div></div>
-                    <div class="clock-dd" id="clock-dd-c4"><button class="clock-dd-btn" id="clock-dd-btn-c4">TYO</button><div class="clock-dd-panel" id="clock-dd-panel-c4"></div></div>
+            <div class="settings-group">
+                <div class="settings-row">
+                    <span class="settings-label">Clocks</span>
+                    <div class="seg" id="clock-count" role="group" aria-label="Number of clocks">
+                        <button class="seg-btn" data-value="0">None</button>
+                        <button class="seg-btn" data-value="1">1</button>
+                        <button class="seg-btn" data-value="2">2</button>
+                        <button class="seg-btn" data-value="3">3</button>
+                        <button class="seg-btn" data-value="4">4</button>
+                        <button class="seg-btn" data-value="5">5</button>
+                    </div>
+                </div>
+                <div class="settings-row" id="clocks-config-row">
+                    <span class="settings-label">Cities</span>
+                    <div id="clocks-config-selects">
+                        <div class="clock-dd" id="clock-dd-c1"><button class="clock-dd-btn" id="clock-dd-btn-c1"></button><div class="clock-dd-panel" id="clock-dd-panel-c1"></div></div>
+                        <div class="clock-dd" id="clock-dd-c2"><button class="clock-dd-btn" id="clock-dd-btn-c2"></button><div class="clock-dd-panel" id="clock-dd-panel-c2"></div></div>
+                        <div class="clock-dd" id="clock-dd-c3"><button class="clock-dd-btn" id="clock-dd-btn-c3"></button><div class="clock-dd-panel" id="clock-dd-panel-c3"></div></div>
+                        <div class="clock-dd" id="clock-dd-c4"><button class="clock-dd-btn" id="clock-dd-btn-c4"></button><div class="clock-dd-panel" id="clock-dd-panel-c4"></div></div>
+                        <div class="clock-dd" id="clock-dd-c5"><button class="clock-dd-btn" id="clock-dd-btn-c5"></button><div class="clock-dd-panel" id="clock-dd-panel-c5"></div></div>
+                    </div>
                 </div>
             </div>
+            <!-- Feed style -->
+            <div class="settings-group">
+                <div class="settings-row">
+                    <span class="settings-label">Stylized feed</span>
+                    <div class="seg" id="feed-stylized" role="group" aria-label="Stylized feed">
+                        <button class="seg-btn" data-value="0">Off</button>
+                        <button class="seg-btn" data-value="1">On</button>
+                    </div>
+                </div>
+                <div class="settings-row" id="feed-grouped-row">
+                    <span class="settings-label">Group by category</span>
+                    <div class="seg" id="feed-grouped" role="group" aria-label="Group by category">
+                        <button class="seg-btn" data-value="0">Off</button>
+                        <button class="seg-btn" data-value="1">On</button>
+                    </div>
+                </div>
+                <p class="settings-note">
+                    Lays the feed out like a newspaper. The large headline in each group
+                    is the story the most other outlets are also covering.
+                </p>
+            </div>
+            <details class="settings-section" id="categories-section">
+                <summary><span>Categories</span><span id="categories-summary"></span></summary>
+                <div class="settings-section-body">
+                    <div class="section-actions">
+                        <button class="small-btn" id="category-new-btn" onclick="editCategory(null)">
+                            New category
+                        </button>
+                    </div>
+                    <div id="categories-list"></div>
+                </div>
+            </details>
             <details class="settings-section" id="sources-section">
                 <summary><span>Sources</span><span id="sources-summary"></span></summary>
                 <div class="settings-section-body">
-                    <div id="sources-toggle-row">
-                        <button id="sources-toggle-btn" onclick="toggleAllSources()">
+                    <div class="section-actions">
+                        <button class="small-btn" id="sources-toggle-btn" onclick="toggleAllSources()">
                             Deselect All
                         </button>
                     </div>
@@ -4203,6 +4273,7 @@
             // slow source never holds up the rest. Arrivals are batched into a single
             // repaint at most every FLUSH_MS.
             const FLUSH_MS = 500;
+            const STYLIZED_FLUSH_MS = 3000; // each repaint can change the lead, so do fewer
             let refreshInFlight = null;
             let pendingRaw = [];
             let flushTimer = null;
@@ -4217,7 +4288,7 @@
                 const nothingShown = !articles.length;
                 const wait = nothingShown
                     ? 50 // first paint: just long enough to catch near-simultaneous arrivals
-                    : Math.max(0, FLUSH_MS - (Date.now() - lastFlushAt));
+                    : Math.max(0, (feedStyle.stylized ? STYLIZED_FLUSH_MS : FLUSH_MS) - (Date.now() - lastFlushAt));
                 flushTimer = setTimeout(flushArticles, wait);
             }
 
@@ -4548,7 +4619,7 @@
 
             // ── Source metadata: region + theme tags for info page filtering ──────────────
             // regions: americas | europe | middleeast | asia | global
-            // themes drive the topic tabs in the feed header.
+            // themes drive the built-in categories in the feed header.
             // themes:  headlines | world | us | business | techscience | climatehealth | investigations | war | opinion
             const SOURCE_META = {
                 ap: { regions: ["global"], themes: ["headlines", "world"] },
@@ -4665,14 +4736,58 @@
 
             let manualDisabledSources = loadDisabled();
 
-            // Shown in the feed: switched on in Settings, and part of the chosen topic
-            function isEnabled(sourceId) {
-                if (manualDisabledSources.has(sourceId)) return false;
-                if (!themeFilter) return true;
-                return ((SOURCE_META[sourceId] || {}).themes || []).includes(themeFilter);
+            // ── Categories (the tabs in the feed header) ──────────────────────────────────
+            // The built-in ones come from each source's themes in SOURCE_META and can be
+            // hidden. Your own hold any sources you pick, and come first.
+            const BUILT_IN_CATEGORIES = [
+                { id: "headlines", name: "Headlines" },
+                { id: "world", name: "World" },
+                { id: "us", name: "US" },
+                { id: "business", name: "Business" },
+                { id: "techscience", name: "Tech & Science" },
+                { id: "climatehealth", name: "Climate & Health" },
+                { id: "investigations", name: "Investigations" },
+                { id: "war", name: "War" },
+                { id: "opinion", name: "Opinion" },
+            ];
+            const CATEGORIES_KEY = "inked_categories";
+
+            function loadCategoryPrefs() {
+                let saved = null;
+                try {
+                    saved = JSON.parse(localStorage.getItem(CATEGORIES_KEY));
+                } catch (e) {}
+                return {
+                    hidden: Array.isArray(saved?.hidden) ? saved.hidden : [],
+                    custom: Array.isArray(saved?.custom)
+                        ? saved.custom.filter((c) => c && c.id && c.name && Array.isArray(c.sources))
+                        : [],
+                };
             }
 
-            // Redraw the feed after sources are switched on or off, or the topic changes
+            const categoryPrefs = loadCategoryPrefs(); // { hidden: [id], custom: [{ id, name, sources }] }
+
+            function allCategories() {
+                return [...categoryPrefs.custom, ...BUILT_IN_CATEGORIES];
+            }
+
+            function shownCategories() {
+                return allCategories().filter((c) => !categoryPrefs.hidden.includes(c.id));
+            }
+
+            function inCategory(sourceId, categoryId) {
+                const own = categoryPrefs.custom.find((c) => c.id === categoryId);
+                if (own) return own.sources.includes(sourceId);
+                return ((SOURCE_META[sourceId] || {}).themes || []).includes(categoryId);
+            }
+
+            // Shown in the feed: switched on in Settings, and part of the chosen category
+            function isEnabled(sourceId) {
+                if (manualDisabledSources.has(sourceId)) return false;
+                return !themeFilter || inCategory(sourceId, themeFilter);
+            }
+
+            // Redraw the feed after sources are switched on or off, or the category changes
             function refreshVisibleSources() {
                 if (activeFilter && !isEnabled(activeFilter)) activeFilter = null;
                 buildSourceBar();
@@ -4683,6 +4798,14 @@
 
             function sourceIds() {
                 return [...new Set(FEEDS.map((f) => f.id))];
+            }
+
+            // One entry per source, A–Z, ignoring a leading "The"
+            function sourcesByName() {
+                const sortKey = (f) => f.name.replace(/^the\s+/i, "");
+                return sourceIds()
+                    .map((id) => FEEDS.find((f) => f.id === id))
+                    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
             }
 
             function setSourcesEnabled(ids, enable) {
@@ -4762,14 +4885,7 @@
                 list.innerHTML = "";
                 const counts = {};
                 articles.forEach((a) => (counts[a.sourceId] = (counts[a.sourceId] || 0) + 1));
-                const seen = new Set();
-                const sortKey = (name) => name.replace(/^the\s+/i, "");
-                const sorted = [...FEEDS].sort((a, b) =>
-                    sortKey(a.name).localeCompare(sortKey(b.name)),
-                );
-                sorted.forEach((feed) => {
-                    if (seen.has(feed.id)) return;
-                    seen.add(feed.id);
+                sourcesByName().forEach((feed) => {
                     const count = counts[feed.id] || 0;
                     const geo = SOURCE_GEO[feed.id] || { flag: "", geo: "" };
                     const failing = isNotLoading(feed.id);
@@ -4845,7 +4961,205 @@
                 }
             }
 
-            // ── Topic filter (tabs in the feed header) ─────────────────────────────────────────────
+            // ── Categories in Settings ────────────────────────────────────────────────────
+            const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+            let categoryDraft = null; // the category being made or edited: { id, name, sources }
+
+            function saveCategories() {
+                try {
+                    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categoryPrefs));
+                } catch (e) {}
+                // The open category may have just been hidden or deleted
+                if (!shownCategories().some((c) => c.id === themeFilter)) {
+                    themeFilter = "";
+                    saveThemeFilter("");
+                }
+                buildThemeBar();
+                buildCategoriesPanel();
+                refreshVisibleSources();
+                syncHeaderPad();
+            }
+
+            function setCategoryShown(id, shown) {
+                categoryPrefs.hidden = categoryPrefs.hidden.filter((h) => h !== id);
+                if (!shown) categoryPrefs.hidden.push(id);
+                saveCategories();
+            }
+
+            function deleteCategory(id) {
+                const index = categoryPrefs.custom.findIndex((c) => c.id === id);
+                const [removed] = categoryPrefs.custom.splice(index, 1);
+                categoryDraft = null;
+                saveCategories();
+                showToast(`Deleted ${removed.name}`, {
+                    label: "Undo",
+                    run: () => {
+                        categoryPrefs.custom.splice(index, 0, removed);
+                        saveCategories();
+                    },
+                });
+            }
+
+            // Opens the editor: for one of your categories, or a new one (null)
+            function editCategory(category) {
+                categoryDraft = {
+                    id: category ? category.id : null,
+                    name: category ? category.name : "",
+                    sources: new Set(category ? category.sources : []),
+                };
+                buildCategoriesPanel();
+                if (!category) document.getElementById("category-name").focus();
+            }
+
+            function saveCategoryDraft() {
+                const { id, sources } = categoryDraft;
+                const name = categoryDraft.name.trim();
+                const existing = categoryPrefs.custom.find((c) => c.id === id);
+                if (existing) Object.assign(existing, { name, sources: [...sources] });
+                else categoryPrefs.custom.push({ id: "own_" + Date.now().toString(36), name, sources: [...sources] });
+                categoryDraft = null;
+                saveCategories();
+            }
+
+            function buildCategoriesPanel() {
+                const list = document.getElementById("categories-list");
+                const all = allCategories();
+                document.getElementById("categories-summary").textContent =
+                    `${shownCategories().length} of ${all.length} on`;
+                document.getElementById("category-new-btn").disabled = !!categoryDraft;
+                list.innerHTML = "";
+                if (categoryDraft && !categoryDraft.id) list.appendChild(makeCategoryEditor());
+                all.forEach((c) => {
+                    list.appendChild(
+                        categoryDraft && categoryDraft.id === c.id ? makeCategoryEditor() : makeCategoryRow(c),
+                    );
+                });
+            }
+
+            function makeCategoryRow(category) {
+                const shown = !categoryPrefs.hidden.includes(category.id);
+                const row = document.createElement("div");
+                row.className = "category-row" + (shown ? "" : " disabled");
+
+                const name = document.createElement("span");
+                name.className = "category-name";
+                name.textContent = category.name;
+
+                const edit = document.createElement(category.sources ? "button" : "span");
+                if (category.sources) {
+                    edit.className = "category-edit";
+                    edit.textContent = "Edit";
+                    edit.setAttribute("aria-label", "Edit " + category.name);
+                    edit.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        editCategory(category);
+                    });
+                }
+
+                const count = document.createElement("span");
+                count.textContent = plural(
+                    sourceIds().filter((id) => inCategory(id, category.id)).length,
+                    "source",
+                );
+
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.className = "source-entry-check";
+                cb.checked = shown;
+                cb.setAttribute("aria-label", "Show " + category.name);
+                cb.addEventListener("click", (e) => e.stopPropagation());
+                cb.addEventListener("change", () => setCategoryShown(category.id, cb.checked));
+                row.addEventListener("click", () => cb.click());
+
+                row.append(name, edit, count, cb);
+                return row;
+            }
+
+            function makeCategoryEditor() {
+                const draft = categoryDraft;
+                const el = document.createElement("div");
+                el.className = "category-editor";
+
+                const input = document.createElement("input");
+                input.id = "category-name";
+                input.type = "text";
+                input.maxLength = 30;
+                input.placeholder = "Category name";
+                input.autocomplete = "off";
+                input.setAttribute("aria-label", "Category name");
+                input.value = draft.name;
+
+                const chips = document.createElement("div");
+                chips.className = "category-chips";
+                sourcesByName().forEach((feed) => {
+                    const chip = document.createElement("button");
+                    const sync = () => {
+                        const on = draft.sources.has(feed.id);
+                        chip.classList.toggle("active", on);
+                        chip.setAttribute("aria-pressed", String(on));
+                    };
+                    chip.className = "category-chip";
+                    chip.textContent =
+                        feed.name + (manualDisabledSources.has(feed.id) ? " (off in Sources)" : "");
+                    chip.addEventListener("click", () => {
+                        if (!draft.sources.delete(feed.id)) draft.sources.add(feed.id);
+                        sync();
+                        check();
+                    });
+                    sync();
+                    chips.appendChild(chip);
+                });
+
+                const actions = document.createElement("div");
+                actions.className = "category-editor-actions";
+                const hint = document.createElement("span");
+                hint.id = "category-hint";
+                hint.setAttribute("aria-live", "polite");
+                actions.appendChild(hint);
+                const addButton = (label, run) => {
+                    const btn = document.createElement("button");
+                    btn.className = "small-btn";
+                    btn.textContent = label;
+                    btn.addEventListener("click", run);
+                    actions.appendChild(btn);
+                    return btn;
+                };
+                if (draft.id) addButton("Delete", () => deleteCategory(draft.id));
+                addButton("Cancel", () => {
+                    categoryDraft = null;
+                    buildCategoriesPanel();
+                });
+                const save = addButton("Save", saveCategoryDraft);
+
+                // Needs a name of its own and at least one source
+                function check() {
+                    const name = draft.name.trim().toLowerCase();
+                    const taken = allCategories().some(
+                        (c) => c.id !== draft.id && c.name.toLowerCase() === name,
+                    );
+                    hint.textContent = taken
+                        ? "That name is taken"
+                        : !name
+                          ? "Give it a name"
+                          : draft.sources.size
+                            ? plural(draft.sources.size, "source")
+                            : "Pick some sources";
+                    save.disabled = taken || !name || !draft.sources.size;
+                }
+                input.addEventListener("input", () => {
+                    draft.name = input.value;
+                    check();
+                });
+                input.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") input.blur();
+                });
+                check();
+
+                el.append(input, chips, actions);
+                return el;
+            }
+
+            // ── Category filter (tabs in the feed header) ─────────────────────────────────
             const THEME_KEY = "inked_theme_filter";
 
             // ── Page color theme ──────────────────────────────────────────────────────────
@@ -4994,8 +5308,24 @@
             }
 
             let themeFilter = loadThemeFilter();
-            // A saved topic that no longer exists would empty the feed
-            if (!document.querySelector(`.theme-tab[data-theme="${CSS.escape(themeFilter)}"]`)) themeFilter = "";
+            // A saved category that no longer exists would empty the feed
+            if (!shownCategories().some((c) => c.id === themeFilter)) themeFilter = "";
+
+            function buildThemeBar() {
+                const bar = document.getElementById("theme-bar");
+                bar.innerHTML = "";
+                const shown = shownCategories();
+                bar.style.display = shown.length ? "" : "none";
+                [{ id: "", name: "All categories" }, ...shown].forEach((c) => {
+                    const tab = document.createElement("button");
+                    tab.className = "theme-tab";
+                    tab.dataset.theme = c.id;
+                    tab.textContent = c.name;
+                    tab.addEventListener("click", () => setThemeFilter(c.id));
+                    bar.appendChild(tab);
+                });
+                syncThemeTabs();
+            }
 
             function syncThemeTabs() {
                 document.querySelectorAll(".theme-tab").forEach((tab) => {
@@ -5010,10 +5340,11 @@
                     }
                 });
             }
-            syncThemeTabs();
+            buildThemeBar();
+            buildCategoriesPanel();
 
             function setThemeFilter(theme) {
-                // Tapping the active topic again goes back to all of them
+                // Tapping the active category again goes back to all of them
                 themeFilter = theme === themeFilter ? "" : theme;
                 saveThemeFilter(themeFilter);
                 syncThemeTabs();
@@ -5244,7 +5575,7 @@
             let sentinel = null;
             let observer = null;
 
-            function lazyRender(list, articles, makeItem) {
+            function lazyRender(list, articles, makeItem, batchSize = BATCH) {
                 // Clear previous observer
                 if (observer) {
                     observer.disconnect();
@@ -5258,7 +5589,7 @@
                 let rendered = 0;
 
                 function renderBatch() {
-                    const batch = articles.slice(rendered, rendered + BATCH);
+                    const batch = articles.slice(rendered, rendered + batchSize);
                     batch.forEach((a) => list.appendChild(makeItem(a)));
                     rendered += batch.length;
 
@@ -5337,6 +5668,264 @@
                 return btn;
             }
 
+            // ── Stylized feed ─────────────────────────────────────────────────────────────
+            // An optional newspaper layout: stories in blocks, each led by a large headline,
+            // and optionally grouped under category headings.
+            const STYLIZED_KEY = "inked_stylized_feed";
+            const GROUPED_KEY = "inked_feed_grouped";
+            const SIDE_STORIES = 4; // mid-size stories beside the lead
+            const BLOCK_STORIES = 11; // stories in a block, the lead included
+            const MIN_BLOCK = 4; // a shorter leftover joins the block above
+
+            const feedStyle = { stylized: false, grouped: false };
+            try {
+                feedStyle.stylized = localStorage.getItem(STYLIZED_KEY) === "1";
+                feedStyle.grouped = localStorage.getItem(GROUPED_KEY) === "1";
+            } catch (e) {}
+
+            function syncFeedStyle() {
+                syncSegment("feed-stylized", Number(feedStyle.stylized));
+                syncSegment("feed-grouped", Number(feedStyle.grouped));
+                document.getElementById("feed-grouped-row").hidden = !feedStyle.stylized;
+            }
+
+            function setFeedStyle(change) {
+                Object.assign(feedStyle, change);
+                try {
+                    localStorage.setItem(STYLIZED_KEY, feedStyle.stylized ? "1" : "0");
+                    localStorage.setItem(GROUPED_KEY, feedStyle.grouped ? "1" : "0");
+                } catch (e) {}
+                syncFeedStyle();
+                render();
+            }
+            onSegment("feed-stylized", (on) => setFeedStyle({ stylized: !!on }));
+            onSegment("feed-grouped", (on) => setFeedStyle({ grouped: !!on }));
+            syncFeedStyle();
+
+            // Finds stories about the same event by the uncommon words their headlines
+            // share: the rarer a word is across the feed, the more it counts.
+            const COMMON_WORDS = new Set(
+                ("about after again against all also amid among and are been before being between both but can could " +
+                    "did does down during each first for from had has have her here his how into its just last like made " +
+                    "make many may more most much new news not now off one only other our out over people said say saying " +
+                    "she should some still than that the their them then there these they this those through today two " +
+                    "under until very was were what when where which while who why will with would year you your").split(" "),
+            );
+            let headlineIndex = null; // rebuilt when `articles` changes
+
+            function headlineWords(title) {
+                const words = title.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
+                return new Set(words.filter((w) => !COMMON_WORDS.has(w)).map((w) => w.replace(/s$/, "")));
+            }
+
+            function sameStory(article) {
+                if (!headlineIndex || headlineIndex.of !== articles) {
+                    const byWord = new Map();
+                    articles.forEach((a) =>
+                        headlineWords(a.title).forEach((w) => {
+                            if (!byWord.has(w)) byWord.set(w, []);
+                            byWord.get(w).push(a);
+                        }),
+                    );
+                    headlineIndex = { of: articles, byWord };
+                }
+                const scores = new Map();
+                headlineWords(article.title).forEach((w) => {
+                    const matches = headlineIndex.byWord.get(w) || [];
+                    const weight = Math.log(articles.length / matches.length);
+                    matches.forEach((a) => scores.set(a, (scores.get(a) || 0) + weight));
+                });
+                const enough = 1.5 * Math.log(articles.length);
+                return [...scores.keys()].filter((a) => a !== article && scores.get(a) >= enough);
+            }
+
+            // The story most other outlets are also covering, then one with a photo, then
+            // the newest. `led` holds what earlier leads covered, so one event isn't the
+            // large headline twice.
+            const LONG_HEADLINE = 95; // characters; whole social posts make poor leads
+            function pickLead(stories, led) {
+                let best = null;
+                stories.forEach((a) => {
+                    const related = sameStory(a);
+                    const outlets = new Set(related.map((r) => r.sourceId));
+                    outlets.delete(a.sourceId);
+                    const score =
+                        (led.has(a.id) ? 0 : outlets.size) +
+                        (a.imageUrl ? 0.5 : 0) -
+                        (a.title.length > LONG_HEADLINE ? 100 : 0);
+                    if (!best || score > best.score) best = { a, score, related };
+                });
+                [best.a, ...best.related].forEach((r) => led.add(r.id));
+                return best.a;
+            }
+
+            // Cuts a run of feed items into blocks; day changes become headings
+            function toBlocks(items) {
+                const out = [];
+                let block = null;
+                let count = 0;
+                const finish = () => {
+                    const above = out[out.length - 1];
+                    if (!block) return;
+                    if (count < MIN_BLOCK && above && above.type === "block") above.items.push(...block.items);
+                    else out.push(block);
+                    block = null;
+                };
+                items.forEach((item) => {
+                    if (item.type === "divider") {
+                        finish();
+                        out.push({ type: "head", title: item.day });
+                        return;
+                    }
+                    if (item.type === "article" && block && count === BLOCK_STORIES) finish();
+                    if (!block) {
+                        block = { type: "block", items: [] };
+                        count = 0;
+                    }
+                    if (item.type === "article") count++;
+                    block.items.push(item);
+                });
+                finish();
+                return out;
+            }
+
+            // One heading and block per category, then everything not already shown
+            function toSections(visible, led) {
+                const out = [];
+                const used = new Set();
+                const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+                shownCategories().forEach((category) => {
+                    const pool = visible.filter((a) => !used.has(a.id) && inCategory(a.sourceId, category.id));
+                    if (!pool.length) return;
+                    const lead = pickLead(
+                        pool.filter((a, i) => i < BLOCK_STORIES || a.pubDate > dayAgo),
+                        led,
+                    );
+                    // The newest others, at most two per outlet unless that leaves a gap
+                    const perSource = { [lead.sourceId]: 1 };
+                    const others = pool.filter((a) => a !== lead);
+                    const spread = others.filter(
+                        (a) => (perSource[a.sourceId] = (perSource[a.sourceId] || 0) + 1) <= RUN_SHOWN,
+                    );
+                    const rest = [...new Set([...spread, ...others])]
+                        .slice(0, BLOCK_STORIES - 1)
+                        .sort((a, b) => b.pubDate - a.pubDate);
+                    const stories = [lead, ...rest];
+                    stories.forEach((a) => used.add(a.id));
+                    out.push(
+                        { type: "head", title: category.name, more: pool.length > stories.length ? category : null },
+                        { type: "block", lead, items: stories.map((data) => ({ type: "article", data })) },
+                    );
+                });
+                const left = visible.filter((a) => !used.has(a.id));
+                if (left.length) {
+                    out.push({ type: "head", title: out.length ? "More News" : "Latest" });
+                    out.push(...toBlocks(foldRuns(withDays(left).slice(1))));
+                }
+                return out;
+            }
+
+            function renderStylized(list, visible) {
+                const led = new Set();
+                const showSource = activeFilter === null;
+                const grouped = feedStyle.grouped && showSource && !themeFilter;
+                const parts = grouped
+                    ? toSections(visible, led)
+                    : toBlocks(showSource ? foldRuns(withDays(visible)) : withDays(visible));
+                let blocks = 0;
+                lazyRender(
+                    list,
+                    parts,
+                    (part) =>
+                        part.type === "head" ? makeHeading(part) : makeBlock(part, led, showSource, blocks++ % 2 === 1),
+                    4,
+                );
+            }
+
+            function makeHeading({ title, more }) {
+                const el = document.createElement("div");
+                el.className = "np-head";
+                const h = document.createElement("h2");
+                h.textContent = title;
+                el.appendChild(h);
+                if (more) {
+                    const btn = document.createElement("button");
+                    btn.textContent = "See all";
+                    btn.setAttribute("aria-label", "See all " + more.name);
+                    btn.addEventListener("click", () => {
+                        window.scrollTo({ top: 0 });
+                        setThemeFilter(more.id);
+                    });
+                    el.appendChild(btn);
+                }
+                return el;
+            }
+
+            function makeBlock({ items, lead }, led, showSource, flip) {
+                const stories = items.filter((i) => i.type === "article").map((i) => i.data);
+                lead = lead || pickLead(stories, led);
+                const others = items.filter((i) => i.data !== lead);
+                const makeItem = (i) =>
+                    i.type === "more" ? makeMoreButton(i.stories) : makeCard(i.data, showSource);
+                const group = (className, children) => {
+                    const el = document.createElement("div");
+                    el.className = className;
+                    el.append(...children);
+                    return el;
+                };
+
+                const block = group("np-block" + (flip ? " flip" : ""), []);
+                const card = makeCard(lead, showSource);
+                if (lead.title.length > LONG_HEADLINE)
+                    card.querySelector(".article-headline").classList.add("long");
+                const leadEl = group("np-lead", [card]);
+
+                const layOut = (withPhoto) => {
+                    leadEl.classList.toggle("wide", !withPhoto);
+                    const side = withPhoto ? others.slice(0, SIDE_STORIES) : [];
+                    const briefs = others.slice(side.length);
+                    block.replaceChildren(
+                        side.length ? group("np-top", [leadEl, group("np-side", side.map(makeItem))]) : leadEl,
+                        ...(briefs.length ? [group("np-briefs", briefs.map(makeItem))] : []),
+                    );
+                };
+                if (lead.imageUrl) {
+                    const img = document.createElement("img");
+                    img.className = "np-photo";
+                    img.alt = "";
+                    img.decoding = "async";
+                    // Missing, or a thumbnail too small to run this large
+                    const drop = () => {
+                        img.remove();
+                        layOut(false);
+                    };
+                    img.onerror = drop;
+                    img.onload = () => {
+                        if (img.naturalWidth < 300) drop();
+                    };
+                    img.src = lead.imageUrl;
+                    card.querySelector(".article-link").prepend(img);
+                }
+                layOut(!!lead.imageUrl);
+                return block;
+            }
+
+            // Feed items with a divider wherever the day changes
+            function withDays(stories) {
+                let lastKey = null;
+                const items = [];
+                stories.forEach((a) => {
+                    const d = a.pubDate;
+                    const key = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+                    if (key !== lastKey) {
+                        items.push({ type: "divider", day: DAY_FMT.format(d) });
+                        lastKey = key;
+                    }
+                    items.push({ type: "article", data: a });
+                });
+                return items;
+            }
+
             function render() {
                 // A full render shows everything, so nothing is waiting behind the pill
                 unseenCount = 0;
@@ -5348,6 +5937,7 @@
                 const visible = getVisible();
                 const list = document.getElementById("feed-list");
                 list.innerHTML = "";
+                list.classList.toggle("newspaper", feedStyle.stylized);
 
                 // Clean up previous lazy state
                 if (observer) {
@@ -5362,20 +5952,11 @@
                     return;
                 }
 
-                if (activeFilter === null) {
+                if (feedStyle.stylized) {
+                    renderStylized(list, visible);
+                } else if (activeFilter === null) {
                     // All sources — chronological river with date dividers
-                    let lastKey = null;
-                    const items = [];
-                    visible.forEach((a) => {
-                        const d = a.pubDate;
-                        const key = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
-                        if (key !== lastKey) {
-                            items.push({ type: "divider", day: DAY_FMT.format(d).toUpperCase() });
-                            lastKey = key;
-                        }
-                        items.push({ type: "article", data: a });
-                    });
-                    lazyRender(list, foldRuns(items), (item) => {
+                    lazyRender(list, foldRuns(withDays(visible)), (item) => {
                         if (item.type === "divider") {
                             const div = document.createElement("div");
                             div.className = "date-divider";
@@ -5438,6 +6019,7 @@
                 const q = query.toLowerCase();
                 const list = document.getElementById("feed-list");
                 list.innerHTML = "";
+                list.classList.remove("newspaper"); // results are always a plain list
 
                 // Clean up any lazy observer
                 if (observer) {
@@ -6062,14 +6644,27 @@
                 { id: "c2", label: "LON", tz: "Europe/London" },
                 { id: "c3", label: "BEY", tz: "Asia/Beirut" },
                 { id: "c4", label: "TYO", tz: "Asia/Tokyo" },
+                { id: "c5", label: "SYD", tz: "Australia/Sydney" },
             ];
 
             function loadClockPrefs() {
                 try {
                     const saved = JSON.parse(localStorage.getItem("inked-clock-prefs") || "null");
-                    if (saved && Array.isArray(saved) && saved.length === 4) return saved;
+                    // Older versions saved four; the rest are filled in from the defaults
+                    if (Array.isArray(saved)) return CLOCK_DEFAULTS.map((d, i) => saved[i] || d);
                 } catch (e) {}
-                return CLOCK_DEFAULTS.map(d => ({ id: d.id, label: d.label, tz: d.tz }));
+                return [...CLOCK_DEFAULTS];
+            }
+
+            // How many clocks the header shows, 0 to 5. Every slot keeps its city, so
+            // turning one back on brings it back as it was.
+            const CLOCK_COUNT_KEY = "inked_clock_count";
+            function loadClockCount() {
+                try {
+                    const n = parseInt(localStorage.getItem(CLOCK_COUNT_KEY));
+                    if (n >= 0 && n <= CLOCK_DEFAULTS.length) return n;
+                } catch (e) {}
+                return 4;
             }
 
             function saveClockPrefs(prefs) {
@@ -6078,15 +6673,46 @@
 
             let clockPrefs = loadClockPrefs();
 
-            const ZONES = clockPrefs.map(p => ({ id: p.id, tz: p.tz }));
+            let clockCount = loadClockCount();
+            let ZONES = []; // the clocks on show
 
+            // Draws the header clocks from the saved cities and count
             function applyClockPrefs() {
-                clockPrefs.forEach((p, i) => {
-                    ZONES[i].tz = p.tz;
-                    const labelEl = document.getElementById(`label-${p.id}`);
-                    if (labelEl) labelEl.textContent = p.label;
+                ZONES = clockPrefs.slice(0, clockCount);
+                document.documentElement.setAttribute("data-clocks", clockCount);
+                document.getElementById("clocks-group").innerHTML = ZONES.map(clockHtml).join("");
+                CLOCK_DEFAULTS.forEach((slot, i) => {
+                    document.getElementById(`clock-dd-${slot.id}`).hidden = i >= clockCount;
+                });
+                document.getElementById("clocks-config-row").hidden = !clockCount;
+                syncSegment("clock-count", clockCount);
+                updateClocks();
+            }
+
+            function setClockCount(n) {
+                clockCount = n;
+                try {
+                    localStorage.setItem(CLOCK_COUNT_KEY, n);
+                } catch (e) {}
+                applyClockPrefs();
+                syncHeaderPad();
+            }
+
+            // Rows of joined buttons in Settings, where one is always chosen
+            function syncSegment(id, value) {
+                document.querySelectorAll(`#${id} .seg-btn`).forEach((btn) => {
+                    const active = btn.dataset.value === String(value);
+                    btn.classList.toggle("active", active);
+                    btn.setAttribute("aria-pressed", String(active));
                 });
             }
+            function onSegment(id, run) {
+                document.getElementById(id).addEventListener("click", (e) => {
+                    const btn = e.target.closest(".seg-btn");
+                    if (btn) run(Number(btn.dataset.value));
+                });
+            }
+            onSegment("clock-count", setClockCount);
 
             let _openClockDd = null;
 
@@ -6183,32 +6809,35 @@
                 populateClockSelects();
             }
 
-            function drawTicks() {
-                const ns = "http://www.w3.org/2000/svg";
-                ZONES.forEach(({ id }) => {
-                    const g = document.getElementById(`ticks-${id}`);
-                    if (!g) return;
-                    for (let i = 0; i < 60; i++) {
-                        const isMajor = i % 5 === 0;
-                        const innerR = isMajor ? 10.8 : 12.1;
-                        const outerR = 13;
-                        const angle = (i / 60) * 2 * Math.PI - Math.PI / 2;
-                        const x1 = 15 + innerR * Math.cos(angle);
-                        const y1 = 15 + innerR * Math.sin(angle);
-                        const x2 = 15 + outerR * Math.cos(angle);
-                        const y2 = 15 + outerR * Math.sin(angle);
-                        const line = document.createElementNS(ns, "line");
-                        line.setAttribute("x1", x1.toFixed(2));
-                        line.setAttribute("y1", y1.toFixed(2));
-                        line.setAttribute("x2", x2.toFixed(2));
-                        line.setAttribute("y2", y2.toFixed(2));
-                        line.setAttribute(
-                            "class",
-                            isMajor ? "clock-tick-major" : "clock-tick-minor",
-                        );
-                        g.appendChild(line);
-                    }
-                });
+            const CLOCK_TICKS = Array.from({ length: 60 }, (_, i) => {
+                const isMajor = i % 5 === 0;
+                const angle = (i / 60) * 2 * Math.PI - Math.PI / 2;
+                const at = (r) => [15 + r * Math.cos(angle), 15 + r * Math.sin(angle)].map((v) => v.toFixed(2));
+                const [x1, y1] = at(isMajor ? 10.8 : 12.1);
+                const [x2, y2] = at(13);
+                return `<line class="clock-tick-${isMajor ? "major" : "minor"}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+            }).join("");
+
+            function clockHtml({ id, label }) {
+                return `
+    <div class="clock-item">
+      <svg class="clock-face" id="clock-${id}" viewBox="0 0 30 30">
+        <defs>
+          <radialGradient id="night-grad-${id}">
+            <stop offset="0%" stop-color="#4a4844"/>
+            <stop offset="100%" stop-color="#2a2824"/>
+          </radialGradient>
+        </defs>
+        <circle id="face-${id}" cx="15" cy="15" r="13" fill="transparent"/>
+        <circle class="clock-circle" cx="15" cy="15" r="13"/>
+        ${CLOCK_TICKS}
+        <polygon class="clock-hand-hour" id="hr-${id}" points="14.1,15 14.55,7.5 15.45,7.5 15.9,15"/>
+        <polygon class="clock-hand-minute" id="min-${id}" points="14.3,15 14.55,3 15.45,3 15.7,15"/>
+        <circle class="clock-center" cx="15" cy="15" r="0.9"/>
+        <polygon class="clock-hand-second" id="sec-${id}" points="14.7,18 14.9,3.5 15.1,3.5 15.3,18"/>
+      </svg>
+      <span class="clock-label">${esc(label)}</span>
+    </div>`;
             }
 
             // The clocks redraw every frame for a smooth second hand. Building Intl
@@ -6314,11 +6943,8 @@
                 }
                 const faceEl = document.getElementById(`face-${id}`);
                 if (faceEl) {
-                    if (isAltTheme) {
-                        faceEl.setAttribute("fill", isNight ? `url(#night-grad-dark-${id})` : "#e8e6e3");
-                    } else {
-                        faceEl.setAttribute("fill", isNight ? `url(#night-grad-${id})` : "transparent");
-                    }
+                    const day = isAltTheme ? "#e8e6e3" : "transparent";
+                    faceEl.setAttribute("fill", isNight ? `url(#night-grad-${id})` : day);
                 }
             }
 
@@ -6371,7 +6997,6 @@
                 }
             }
 
-            drawTicks();
             applyClockPrefs();
             populateClockSelects();
             initClockDdTriggers();
