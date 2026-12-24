@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.4" />
+        <meta name="inked-version" content="2.4.1" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -1239,6 +1239,7 @@
                 cursor: pointer;
             }
             .category-editor {
+                scroll-margin-top: var(--safe-top);
                 padding: 16px 0;
                 border-bottom: 1px solid var(--rule);
             }
@@ -1283,7 +1284,8 @@
             /* Stays in view while you pick from the long list of sources */
             .category-editor-actions {
                 position: sticky;
-                bottom: -12px; /* down to the tab bar, past the page's bottom padding */
+                /* Down to the tab bar, past the page's bottom padding; above the keyboard when it is up */
+                bottom: calc(var(--keyboard, 0px) - 12px);
                 display: flex;
                 align-items: center;
                 gap: 8px;
@@ -3072,8 +3074,8 @@
                 <div id="bottom-right-info">
                     <button
                         id="info-btn-close"
-                        onclick="toggleInfo()"
-                        aria-label="Close Settings"
+                        onclick="closeFromSettings()"
+                        aria-label="Close"
                         style="border:none;background:transparent;padding:5px 6px;color:var(--ink-mid);display:flex;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:block"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
@@ -5067,7 +5069,39 @@
                     sources: new Set(category ? category.sources : []),
                 };
                 buildCategoriesPanel();
-                if (!category) document.getElementById("category-name").focus();
+                if (!category) {
+                    document.getElementById("category-name").focus();
+                    // Room for the sources between the name and the keyboard
+                    document.querySelector(".category-editor").scrollIntoView();
+                }
+            }
+
+            // Leaves the editor without saving. Undo brings back anything entered.
+            function closeCategoryEditor() {
+                const draft = categoryDraft;
+                const was = categoryPrefs.custom.find((c) => c.id === draft.id) || { name: "", sources: [] };
+                const changed =
+                    draft.name.trim() !== was.name ||
+                    draft.sources.size !== was.sources.length ||
+                    was.sources.some((id) => !draft.sources.has(id));
+                categoryDraft = null;
+                buildCategoriesPanel();
+                if (changed) {
+                    showToast("Category not saved", {
+                        label: "Undo",
+                        run: () => {
+                            categoryDraft = draft;
+                            buildCategoriesPanel();
+                        },
+                    });
+                }
+            }
+
+            // The × in Settings: out of the category editor first, then out of Settings.
+            // With the keyboard up it is the nearest way out, so it shouldn't do both.
+            function closeFromSettings() {
+                if (categoryDraft && document.getElementById("categories-section").open) closeCategoryEditor();
+                else closeInfo();
             }
 
             function saveCategoryDraft() {
@@ -5184,10 +5218,7 @@
                     return btn;
                 };
                 if (draft.id) addButton("Delete", () => deleteCategory(draft.id));
-                addButton("Cancel", () => {
-                    categoryDraft = null;
-                    buildCategoriesPanel();
-                });
+                addButton("Cancel", closeCategoryEditor);
                 const save = addButton("Save", saveCategoryDraft);
 
                 // Needs a name of its own and at least one source
@@ -7998,23 +8029,25 @@
                     c.relative_humidity_2m != null && `Humidity ${c.relative_humidity_2m}%`,
                     c.uv_index != null && `UV ${Math.round(c.uv_index)}, ${uvCategory(c.uv_index).toLowerCase()}`,
                     almanacAir != null && `Air quality ${Math.round(almanacAir)}, ${aqiCategory(almanacAir).toLowerCase()}`,
-                    wet >= 0.01 && (metric ? `${(wet * 25.4).toFixed(1)} mm` : `${wet.toFixed(2)} in`) + " of rain or snow today",
                 ].filter(Boolean);
+                const fall = precipWord(d.weather_code?.[i]) === "Snow" ? "rain and snow" : "rain";
+                const total = wet >= 0.01 ? `${metric ? (wet * 25.4).toFixed(1) + " mm" : wet.toFixed(2) + " in"} of ${fall} today<br>` : "";
                 const ahead = hoursAhead(now).filter((x, k) => k % 2 === 0).slice(0, 6);
                 const rainy = ahead.some((x) => x.rain >= 20);
                 const strip = [{ label: "Now", temp: c.temperature_2m, code: c.weather_code }, ...ahead.map((x) => ({ label: wallHour(x.wall), ...x }))]
                     .map((x) => `<div><span>${x.label}</span>${icon(wmoIcon(x.code), 18)}<b>${toDisplayTemp(x.temp)}</b>${rainy ? `<i>${x.rain >= 20 ? x.rain + "%" : "&nbsp;"}</i>` : ""}</div>`)
                     .join("");
+                // A plain date already reads as UTC; with a "Z" added, Safari rejects it
                 const week = d.time.slice(i + 1, i + 8)
                     .map((t, k) => d.temperature_2m_max[i + 1 + k] == null ? "" :
-                        `<div><span>${dayName(Date.parse(t + "Z") / DAY, { weekday: "short" })}</span>${icon(wmoIcon(d.weather_code?.[i + 1 + k]), 18)}<b>${toDisplayTemp(d.temperature_2m_max[i + 1 + k])}</b><i>${toDisplayTemp(d.temperature_2m_min[i + 1 + k])}</i></div>`)
+                        `<div><span>${dayName(Date.parse(t) / DAY, { weekday: "short" })}</span>${icon(wmoIcon(d.weather_code?.[i + 1 + k]), 18)}<b>${toDisplayTemp(d.temperature_2m_max[i + 1 + k])}</b><i>${toDisplayTemp(d.temperature_2m_min[i + 1 + k])}</i></div>`)
                     .join("");
                 el.innerHTML = `
                     <div class="alm-now">
                         <div class="alm-temp">${toDisplayTemp(c.temperature_2m)}</div>
                         <p><b>${wmoDescription(c.weather_code)}</b>, feels like ${toDisplayTemp(c.apparent_temperature)}<br>High ${toDisplayTemp(d.temperature_2m_max[i])}, low ${toDisplayTemp(d.temperature_2m_min[i])}<br>${c.wind_speed_10m < 1 ? "Calm" : `Wind ${Math.round(c.wind_speed_10m)} mph from the ${compassWord(c.wind_direction_10m)}`}</p>
                     </div>
-                    <p class="alm-note">${facts.join(" · ")}</p>
+                    <p class="alm-note">${total}${facts.join("\u00a0· ")}</p>
                     <div class="alm-strip">${strip}</div>
                     ${week ? `<div class="alm-strip">${week}</div>` : ""}`;
             }
@@ -9167,6 +9200,7 @@
                         window.innerHeight -
                         window.visualViewport.height -
                         window.visualViewport.offsetTop;
+                    document.documentElement.style.setProperty("--keyboard", (keyboardHeight > 50 ? Math.round(keyboardHeight) : 0) + "px");
                     const isDesktop = window.innerWidth >= 1000;
                     const baseTransform = isDesktop ? "translateX(-50%)" : "";
                     if (keyboardHeight > 50) {
