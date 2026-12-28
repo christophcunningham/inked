@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.4.1" />
+        <meta name="inked-version" content="2.4.4" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -711,6 +711,29 @@
                 text-decoration: none;
                 -webkit-tap-highlight-color: transparent;
                 transition: all 0.1s;
+            }
+            /* Icon buttons */
+            .article-archive,
+            .article-expand {
+                box-sizing: border-box;
+                height: 24px;
+                line-height: 14px;
+                vertical-align: top;
+            }
+            .article-archive svg,
+            .article-expand svg {
+                display: block;
+                height: 14px;
+                width: auto;
+            }
+            .article-expand svg {
+                height: 18px;
+                margin: -2px; /* the drawing doesn't fill its square */
+            }
+            .article-expand[aria-expanded="true"] {
+                background: var(--ink);
+                color: var(--paper);
+                border-color: var(--ink);
             }
             .article-archive:active {
                 background: var(--ink);
@@ -2644,6 +2667,10 @@
             }
 
             /* ── STYLIZED FEED ── */
+            /* --np-cols is also read by the script that fills the columns */
+            .np-block {
+                --np-cols: 1;
+            }
             /* Newspaper blocks: one large lead, a few mid-size stories beside it, and the
                rest in ruled columns below. On phones it's one column in three sizes. */
             .np-head {
@@ -2689,6 +2716,13 @@
             .newspaper .article-swipe-wrap {
                 border-bottom: 1px solid var(--rule); /* here, the wrap's own clipping can't hide it */
             }
+            /* One story, plus any "more from" button that belongs with it */
+            .np-item {
+                border-bottom: 1px solid var(--rule);
+            }
+            .newspaper .np-item > :last-child {
+                border-bottom: none;
+            }
             .newspaper .article-headline {
                 font-size: 17px;
                 line-height: 1.25;
@@ -2729,33 +2763,41 @@
                 .np-head h2 {
                     font-size: 22px;
                 }
-                .np-top {
+                /* The lead, the stories beside it and the columns below all sit on one
+                   grid, so the rules between them line up down the page */
+                .np-block {
+                    --np-cols: 2;
+                    --np-gap: 48px;
+                }
+                .np-top,
+                .np-briefs {
                     display: grid;
-                    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+                    grid-template-columns: repeat(var(--np-cols), minmax(0, 1fr));
+                    column-gap: var(--np-gap);
+                }
+                .np-top {
                     border-bottom: 1px solid var(--rule);
                 }
-                .np-top .np-lead {
-                    padding-right: 24px;
+                .np-top > *,
+                .np-col {
+                    position: relative;
                 }
-                .np-top .np-side {
-                    padding-left: 24px;
+                .np-col + .np-col::before,
+                .np-block:not(.flip) .np-side::before,
+                .np-block.flip .np-top .np-lead::before {
+                    content: "";
+                    position: absolute;
+                    top: 0;
+                    bottom: 0;
+                    left: calc(var(--np-gap) / -2);
                     border-left: 1px solid var(--rule);
                 }
                 /* Every other block puts its lead on the right */
-                .np-block.flip .np-top {
-                    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-                }
                 .np-block.flip .np-lead {
                     order: 1;
-                    padding: 0 0 0 24px;
-                    border-left: 1px solid var(--rule);
-                }
-                .np-block.flip .np-side {
-                    padding: 0 24px 0 0;
-                    border-left: none;
                 }
                 .np-top .np-lead .article-swipe-wrap,
-                .np-top .np-side > :last-child {
+                .np-item:last-child {
                     border-bottom: none;
                 }
                 /* No photo: the lead headline runs the full width, centered */
@@ -2772,34 +2814,43 @@
                 .newspaper .np-lead .article-headline {
                     font-size: 36px;
                 }
+                .newspaper .np-top .np-lead .article-headline {
+                    font-size: 28px;
+                }
                 .newspaper .np-lead.wide .article-headline {
                     font-size: 44px;
                 }
-                .newspaper .np-lead .article-headline.long,
                 .newspaper .np-lead.wide .article-headline.long {
                     font-size: 30px;
                 }
-                .np-briefs {
-                    columns: 2;
-                    column-gap: 48px;
-                    column-rule: 1px solid var(--rule);
-                    padding-bottom: 8px;
+                .newspaper .np-top .np-lead .article-headline.long {
+                    font-size: 24px;
                 }
-                .np-briefs > * {
-                    break-inside: avoid;
+            }
+            @media (min-width: 760px) {
+                .np-block {
+                    --np-cols: 3;
+                }
+                .np-top .np-lead {
+                    grid-column: span 2;
+                }
+                .newspaper .np-top .np-lead .article-headline {
+                    font-size: 36px;
+                }
+                .newspaper .np-top .np-lead .article-headline.long {
+                    font-size: 30px;
                 }
             }
             @media (min-width: 1000px) {
-                .np-briefs {
-                    columns: 3;
-                }
-                .newspaper .np-lead .article-headline {
+                .newspaper .np-lead .article-headline,
+                .newspaper .np-top .np-lead .article-headline {
                     font-size: 42px;
                 }
                 .newspaper .np-lead.wide .article-headline {
                     font-size: 54px;
                 }
                 .newspaper .np-lead .article-headline.long,
+                .newspaper .np-top .np-lead .article-headline.long,
                 .newspaper .np-lead.wide .article-headline.long {
                     font-size: 34px;
                 }
@@ -4116,13 +4167,18 @@
                 }
             }
 
-            function archiveLinksHtml(a) {
+            // The Internet Archive's own mark, for its Wayback Machine
+            const WAYBACK_ICON =
+                '<svg viewBox="0 0 76 86" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m76 82v4h-76l.00080851-4zm-3-6v5h-70v-5zm-62.6696277-54 .8344146.4217275.4176066 6.7436084.4176065 10.9576581v10.5383496l-.4176065 13.1364492-.0694681 8.8498268-1.1825531.3523804h-4.17367003l-1.25202116-.3523804-.48627608-8.8498268-.41840503-13.0662957v-10.5375432l.41840503-11.028618.38167482-6.7798947.87034634-.3854412zm60.0004653 0 .8353798.4217275.4168913 6.7436084.4168913 10.9576581v10.5383496l-.4168913 13.1364492-.0686832 8.8498268-1.1835879.3523804h-4.1737047l-1.2522712-.3523804-.4879704-8.8498268-.4168913-13.0662957v-10.5375432l.4168913-11.028618.3833483-6.7798947.8697215-.3854412zm-42.000632 0 .8344979.4217275.4176483 6.7436084.4176482 10.9576581v10.5383496l-.4176482 13.1364492-.0686764 8.8498268-1.1834698.3523804h-4.1740866l-1.2529447-.3523804-.4863246-8.8498268-.4168497-13.0662957v-10.5375432l.4168497-11.028618.38331-6.7798947.8688361-.3854412zm23 0 .8344979.4217275.4176483 6.7436084.4176482 10.9576581v10.5383496l-.4176482 13.1364492-.0686764 8.8498268-1.1834698.3523804h-4.1740866l-1.2521462-.3523804-.4871231-8.8498268-.4168497-13.0662957v-10.5375432l.4168497-11.028618.38331-6.7798947.8696347-.3854412zm21.6697944-9v7h-70v-7zm-35.7200748-13 36.7200748 8.4088317-1.4720205 2.5911683h-70.32799254l-2.19998696-2.10140371z"/></svg>';
+            const READ_ICON =
+                '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M96,112h80M96,144h80M32,200a16,16,0,0,0,16-16V64a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8V184a16,16,0,0,1-16,16ZM32,200a16,16,0,0,1-16-16V88"/></svg>';
+
+            function archiveLinkHtml(a) {
                 if (!a.isPaywalled) return "";
                 const url = cleanArticleUrl(a.link);
                 if (!url) return "";
-                const btn = (href, label) =>
-                    `<a class="article-archive" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-                return `<div class="article-archives">${btn("https://archive.ph/newest/" + url, "Archive")}${btn("https://web.archive.org/web/2/" + url, "Wayback")}</div>`;
+                const name = "Archived copy on the Wayback Machine";
+                return `<div class="article-archives"><a class="article-archive" href="${esc("https://web.archive.org/web/2/" + url)}" target="_blank" rel="noopener noreferrer" title="${name}" aria-label="${name}">${WAYBACK_ICON}</a></div>`;
             }
 
             // Feeds that include full article text in RSS
@@ -5577,8 +5633,8 @@
       <div class="article-headline">${esc(a.title)}${indicator}${flagDot}</div>
       <div class="article-meta">${meta}${STATE_LINKED[a.sourceId] ? ` <span class="paywall-tag" title="Linked to the government of ${STATE_LINKED[a.sourceId]}">state-linked</span>` : ""}${a.isPaywalled ? ' <span class="paywall-tag">paywalled</span>' : ""}</div>
     </a>
-    ${archiveLinksHtml(a)}
-    ${a.hasFullText && a.fullText ? `<div class="article-body" style="display:none">${esc(a.fullText)}</div><button class="article-expand">Read</button>` : ""}
+    ${archiveLinkHtml(a)}
+    ${a.hasFullText && a.fullText ? `<div class="article-body" style="display:none">${esc(a.fullText)}</div><button class="article-expand" title="Read" aria-label="Read" aria-expanded="false">${READ_ICON}</button>` : ""}
   `;
 
                 if (a.hasFullText && a.fullText) {
@@ -5588,7 +5644,9 @@
                         e.stopPropagation();
                         const open = body.style.display !== "none";
                         body.style.display = open ? "none" : "block";
-                        btn.textContent = open ? "Read" : "Close";
+                        btn.title = open ? "Read" : "Close";
+                        btn.setAttribute("aria-label", btn.title);
+                        btn.setAttribute("aria-expanded", String(!open));
                     };
                 }
 
@@ -5676,14 +5734,18 @@
                     sentinel = null;
                 }
 
-                let rendered = 0;
+                // Each item is asked for only once the one before is on the page: how
+                // many stories a stylized block uses isn't known until it's laid out
+                const queue = articles[Symbol.iterator]();
+                let next = queue.next();
 
                 function renderBatch() {
-                    const batch = articles.slice(rendered, rendered + batchSize);
-                    batch.forEach((a) => list.appendChild(makeItem(a)));
-                    rendered += batch.length;
+                    for (let i = 0; i < batchSize && !next.done; i++) {
+                        list.appendChild(makeItem(next.value));
+                        next = queue.next();
+                    }
 
-                    if (rendered >= articles.length) return; // all done
+                    if (next.done) return; // all done
 
                     // Place sentinel after last rendered item
                     if (sentinel) sentinel.remove();
@@ -5765,9 +5827,12 @@
             // and optionally grouped under category headings.
             const STYLIZED_KEY = "inked_stylized_feed";
             const GROUPED_KEY = "inked_feed_grouped";
-            const SIDE_STORIES = 4; // mid-size stories beside the lead
-            const BLOCK_STORIES = 11; // stories in a block, the lead included
+            const SIDE_STORIES = 4; // mid-size stories beside the lead, on a phone
+            const BRIEF_STORIES = 6; // stories below them, before any gaps are filled
+            const BLOCK_STORIES = 1 + SIDE_STORIES + BRIEF_STORIES;
             const MIN_BLOCK = 4; // a shorter leftover joins the block above
+            const LOOK_AHEAD = 10; // how far down the feed to look for a story that fits a gap
+            const MAX_STRETCH = 40; // most px added around a rule to level the columns
 
             const feedStyle = { stylized: false, grouped: false };
             try {
@@ -5855,88 +5920,101 @@
                 return best.a;
             }
 
-            // Cuts a run of feed items into blocks; day changes become headings
-            function toBlocks(items) {
-                const out = [];
-                let block = null;
-                let count = 0;
-                const finish = () => {
-                    const above = out[out.length - 1];
-                    if (!block) return;
-                    if (count < MIN_BLOCK && above && above.type === "block") above.items.push(...block.items);
-                    else out.push(block);
-                    block = null;
-                };
+            // Feed items as units that stay together: a story, with the "more from" button
+            // that follows it
+            function toUnits(items) {
+                const units = [];
                 items.forEach((item) => {
-                    if (item.type === "divider") {
-                        finish();
-                        out.push({ type: "head", title: item.day });
-                        return;
-                    }
-                    if (item.type === "article" && block && count === BLOCK_STORIES) finish();
-                    if (!block) {
-                        block = { type: "block", items: [] };
-                        count = 0;
-                    }
-                    if (item.type === "article") count++;
-                    block.items.push(item);
+                    if (item.type === "article") units.push({ story: item.data });
+                    else if (item.type === "more" && units.length) units[units.length - 1].more = item.stories;
                 });
-                finish();
-                return out;
+                return units;
+            }
+
+            // The parts of the page in order. A block takes the stories it has room for off
+            // the front of `pool`, so what comes next depends on the blocks already made.
+            function* dayParts(items) {
+                for (let i = 0; i < items.length; ) {
+                    if (items[i].type === "divider") yield { type: "head", title: items[i++].day };
+                    let end = i;
+                    while (end < items.length && items[end].type !== "divider") end++;
+                    const pool = toUnits(items.slice(i, end));
+                    i = end;
+                    while (pool.length) yield { type: "block", pool };
+                }
             }
 
             // One heading and block per category, then everything not already shown
-            function toSections(visible, led) {
-                const out = [];
+            function* sectionParts(visible, led) {
                 const used = new Set();
                 const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-                shownCategories().forEach((category) => {
-                    const pool = visible.filter((a) => !used.has(a.id) && inCategory(a.sourceId, category.id));
-                    if (!pool.length) return;
+                let any = false;
+                for (const category of shownCategories()) {
+                    const stories = visible.filter((a) => !used.has(a.id) && inCategory(a.sourceId, category.id));
+                    if (!stories.length) continue;
+                    any = true;
                     const lead = pickLead(
-                        pool.filter((a, i) => i < BLOCK_STORIES || a.pubDate > dayAgo),
+                        stories.filter((a, i) => i < BLOCK_STORIES || a.pubDate > dayAgo),
                         led,
                     );
                     // The newest others, at most two per outlet unless that leaves a gap
                     const perSource = { [lead.sourceId]: 1 };
-                    const others = pool.filter((a) => a !== lead);
+                    const others = stories.filter((a) => a !== lead);
                     const spread = others.filter(
                         (a) => (perSource[a.sourceId] = (perSource[a.sourceId] || 0) + 1) <= RUN_SHOWN,
                     );
-                    const rest = [...new Set([...spread, ...others])]
-                        .slice(0, BLOCK_STORIES - 1)
-                        .sort((a, b) => b.pubDate - a.pubDate);
-                    const stories = [lead, ...rest];
-                    stories.forEach((a) => used.add(a.id));
-                    out.push(
-                        { type: "head", title: category.name, more: pool.length > stories.length ? category : null },
-                        { type: "block", lead, items: stories.map((data) => ({ type: "article", data })) },
-                    );
-                });
+                    const ranked = [...new Set([...spread, ...others])];
+                    const first = ranked.splice(0, BLOCK_STORIES - 1).sort((a, b) => b.pubDate - a.pubDate);
+                    const pool = [lead, ...first, ...ranked].map((story) => ({ story }));
+                    yield { type: "head", title: category.name, more: pool.length > BLOCK_STORIES ? category : null };
+                    yield { type: "block", lead, pool };
+                    const unused = new Set(pool.map((u) => u.story));
+                    stories.forEach((a) => unused.has(a) || used.add(a.id));
+                }
                 const left = visible.filter((a) => !used.has(a.id));
                 if (left.length) {
-                    out.push({ type: "head", title: out.length ? "More News" : "Latest" });
-                    out.push(...toBlocks(foldRuns(withDays(left).slice(1))));
+                    yield { type: "head", title: any ? "More News" : "Latest" };
+                    yield* dayParts(foldRuns(withDays(left).slice(1)));
                 }
-                return out;
             }
+
+            let blockLayouts = []; // lays out each block on the page again
+            let laidOutWidth = 0;
 
             function renderStylized(list, visible) {
                 const led = new Set();
                 const showSource = activeFilter === null;
                 const grouped = feedStyle.grouped && showSource && !themeFilter;
                 const parts = grouped
-                    ? toSections(visible, led)
-                    : toBlocks(showSource ? foldRuns(withDays(visible)) : withDays(visible));
+                    ? sectionParts(visible, led)
+                    : dayParts(showSource ? foldRuns(withDays(visible)) : withDays(visible));
                 let blocks = 0;
+                blockLayouts = [];
+                laidOutWidth = list.clientWidth;
                 lazyRender(
                     list,
                     parts,
                     (part) =>
-                        part.type === "head" ? makeHeading(part) : makeBlock(part, led, showSource, blocks++ % 2 === 1),
+                        part.type === "head"
+                            ? makeHeading(part)
+                            : makeBlock(list, part, led, showSource, blocks++ % 2 === 1),
                     4,
                 );
             }
+
+            // Heights change with the width, when the tab is shown again, and with the font
+            function relayoutBlocks() {
+                const width = document.getElementById("feed-list").clientWidth;
+                if (!width) return;
+                laidOutWidth = width;
+                blockLayouts.forEach((layOut) => layOut());
+            }
+            if ("ResizeObserver" in window)
+                new ResizeObserver(() => {
+                    if (document.getElementById("feed-list").clientWidth !== laidOutWidth) relayoutBlocks();
+                }).observe(document.getElementById("feed-list"));
+            if (document.fonts && document.fonts.addEventListener)
+                document.fonts.addEventListener("loadingdone", relayoutBlocks);
 
             function makeHeading({ title, more }) {
                 const el = document.createElement("div");
@@ -5957,34 +6035,186 @@
                 return el;
             }
 
-            function makeBlock({ items, lead }, led, showSource, flip) {
-                const stories = items.filter((i) => i.type === "article").map((i) => i.data);
-                lead = lead || pickLead(stories, led);
-                const others = items.filter((i) => i.data !== lead);
-                const makeItem = (i) =>
-                    i.type === "more" ? makeMoreButton(i.stories) : makeCard(i.data, showSource);
-                const group = (className, children) => {
+            const heightOf = (el) => el.getBoundingClientRect().height;
+
+            // The stories to run beside a lead with `room` px of height: ones that nearly fill
+            // it, passing over as few of the newest as possible
+            function pickSide(units, room) {
+                const heights = units.map((u) => heightOf(u.el));
+                let best = { cost: Infinity, picked: units.slice(0, 1), left: 0 };
+                const search = (from, picked, left) => {
+                    if (picked.length) {
+                        const passed = from - picked.length;
+                        const cost = Math.max(0, left - MAX_STRETCH * (picked.length - 1)) + left / 10 + passed * 3;
+                        if (cost < best.cost) best = { cost, picked, left };
+                    }
+                    for (let i = from; i < units.length; i++)
+                        if (heights[i] <= left) search(i + 1, [...picked, units[i]], left - heights[i]);
+                };
+                search(0, [], room);
+                return best;
+            }
+
+            // Shares measured stories over `count` columns so they end as level as possible:
+            // tallest first, each into the shortest column. Any of `extra` that fit in the
+            // gaps left are added.
+            function shareOut(units, count, extra = []) {
+                const columns = Array.from({ length: count }, () => ({ units: [], height: 0 }));
+                const add = ({ unit, height }, limit = Infinity) => {
+                    const col = columns.reduce((a, b) => (b.height < a.height ? b : a));
+                    if (col.height + height > limit) return;
+                    col.units.push(unit);
+                    col.height += height;
+                };
+                const measure = (unit) => ({ unit, height: heightOf(unit.el) });
+                units
+                    .map(measure)
+                    .sort((a, b) => b.height - a.height)
+                    .forEach((m) => add(m));
+                const tallest = Math.max(...columns.map((c) => c.height));
+                extra.map(measure).forEach((m) => add(m, tallest));
+                // The widest any rule would have to be stretched to level the columns
+                const stretch = Math.max(
+                    ...columns.map((c) => (tallest - c.height) / Math.max(0.5, c.units.length - 1)),
+                );
+                return { columns, stretch, used: columns.flatMap((c) => c.units) };
+            }
+
+            // Tries a few more stories below the lead and keeps what ends most level.
+            // Never leaves too few behind for a block of their own.
+            function pickBriefs(units, total, fewest, count) {
+                let best = null;
+                for (let n = fewest; n <= Math.min(fewest + 4, units.length); n++) {
+                    const tried = shareOut(units.slice(0, n), count, units.slice(n, n + LOOK_AHEAD));
+                    const left = total - tried.used.length;
+                    if (left && left < MIN_BLOCK) continue;
+                    if (!best || tried.stretch < best.stretch) best = tried;
+                    if (best.stretch <= MAX_STRETCH / 2) break;
+                }
+                return best || shareOut(units, count);
+            }
+
+            // Newest at the top of each column, and the newest column first
+            function sortColumns(columns) {
+                const time = (unit) => (!unit ? -1 : unit.story ? unit.story.pubDate.getTime() : Infinity);
+                const newer = (a, b) => (time(a) === time(b) ? 0 : time(b) > time(a) ? 1 : -1);
+                columns.forEach((c) => c.units.sort(newer));
+                columns.sort((a, b) => newer(a.units[0], b.units[0]));
+            }
+
+            // Spreads what is left of a gap evenly around the rules in a column
+            function level(units, gap) {
+                const each = gap / (units.length - 1);
+                if (!(each > 0 && each <= MAX_STRETCH)) return;
+                units.forEach(({ el }, i) => {
+                    if (i) el.style.paddingTop = each / 2 + "px";
+                    if (i < units.length - 1) el.style.paddingBottom = each / 2 + "px";
+                });
+            }
+
+            // Takes its stories off the front of `pool`, and adds itself to `list` so that
+            // they can be measured
+            function makeBlock(list, { pool, lead }, led, showSource, flip) {
+                lead =
+                    lead ||
+                    pickLead(
+                        pool.slice(0, BLOCK_STORIES).map((u) => u.story),
+                        led,
+                    );
+                const at = pool.findIndex((u) => u.story === lead);
+                const [{ more }] = pool.splice(at, 1);
+                if (more) {
+                    // Its "more from" button stays with the outlet's story before it
+                    const before = pool[at - 1];
+                    if (before) {
+                        before.more = more;
+                        before.el = null; // may have been built, without it, for the last block
+                    }
+                    else pool.unshift({ more });
+                }
+
+                const group = (className, children = []) => {
                     const el = document.createElement("div");
                     el.className = className;
                     el.append(...children);
                     return el;
                 };
+                const build = (unit) => {
+                    if (!unit.el) {
+                        unit.el = group("np-item");
+                        if (unit.story) unit.el.append(makeCard(unit.story, showSource));
+                        if (unit.more) unit.el.append(makeMoreButton(unit.more));
+                    }
+                    unit.el.style.padding = "";
+                    return unit.el;
+                };
 
-                const block = group("np-block" + (flip ? " flip" : ""), []);
+                const block = group("np-block" + (flip ? " flip" : ""));
+                list.appendChild(block);
                 const card = makeCard(lead, showSource);
                 if (lead.title.length > LONG_HEADLINE)
                     card.querySelector(".article-headline").classList.add("long");
                 const leadEl = group("np-lead", [card]);
+                let withPhoto = !!lead.imageUrl;
+                let mine = []; // the stories this block took
 
-                const layOut = (withPhoto) => {
+                // Takes stories out of `source`: every one, or as many as fill the block
+                const layOut = (source, everything) => {
+                    const cols = Number(getComputedStyle(block).getPropertyValue("--np-cols")) || 1;
+                    const measured = cols > 1 && block.clientWidth > 0; // not on a phone, or while hidden
+                    const takeOut = (units) => {
+                        const taken = new Set(units);
+                        source.splice(0, source.length, ...source.filter((u) => !taken.has(u)));
+                    };
+
+                    // Beside the lead: as many as its height has room for
                     leadEl.classList.toggle("wide", !withPhoto);
-                    const side = withPhoto ? others.slice(0, SIDE_STORIES) : [];
-                    const briefs = others.slice(side.length);
-                    block.replaceChildren(
-                        side.length ? group("np-top", [leadEl, group("np-side", side.map(makeItem))]) : leadEl,
-                        ...(briefs.length ? [group("np-briefs", briefs.map(makeItem))] : []),
-                    );
+                    let side = [];
+                    if (withPhoto && source.length) {
+                        const sideEl = group("np-side");
+                        block.replaceChildren(group("np-top", [leadEl, sideEl]));
+                        if (measured) {
+                            const near = source.slice(0, LOOK_AHEAD);
+                            sideEl.append(...near.map(build));
+                            const { picked, left } = pickSide(near, heightOf(card));
+                            side = picked;
+                            level(side, left);
+                        } else {
+                            side = source.slice(0, SIDE_STORIES);
+                        }
+                        takeOut(side);
+                        sideEl.replaceChildren(...side.map((u) => (measured ? u.el : build(u))));
+                    } else {
+                        block.replaceChildren(leadEl);
+                    }
+
+                    // Below: a few more, shared over the columns, then any that fit the gaps
+                    let few = everything ? source.length : BLOCK_STORIES - 1 - side.length;
+                    if (source.length - few < MIN_BLOCK) few = source.length;
+                    let briefs = source.slice(0, few);
+                    if (briefs.length) {
+                        const briefsEl = group("np-briefs");
+                        block.append(briefsEl);
+                        let columns = [{ units: briefs }];
+                        if (measured) {
+                            // Enough for the most pickBriefs can use, and a leftover
+                            const near = source.slice(0, few + 4 + LOOK_AHEAD + MIN_BLOCK);
+                            briefsEl.append(group("np-col", near.map(build)));
+                            ({ columns, used: briefs } = pickBriefs(near, source.length, few, cols));
+                            sortColumns(columns);
+                        }
+                        takeOut(briefs);
+                        briefsEl.replaceChildren(...columns.map((c) => group("np-col", c.units.map(build))));
+                        if (measured) {
+                            const heights = columns.map((c) => c.units.reduce((sum, u) => sum + heightOf(u.el), 0));
+                            columns.forEach((c, i) => level(c.units, Math.max(...heights) - heights[i]));
+                        }
+                    }
+                    mine = [...side, ...briefs];
                 };
+                const layOutAgain = () => block.isConnected && layOut([...mine], true);
+                blockLayouts.push(layOutAgain);
+
                 if (lead.imageUrl) {
                     const img = document.createElement("img");
                     img.className = "np-photo";
@@ -5993,7 +6223,8 @@
                     // Missing, or a thumbnail too small to run this large
                     const drop = () => {
                         img.remove();
-                        layOut(false);
+                        withPhoto = false;
+                        layOutAgain();
                     };
                     img.onerror = drop;
                     img.onload = () => {
@@ -6002,7 +6233,7 @@
                     img.src = lead.imageUrl;
                     card.querySelector(".article-link").prepend(img);
                 }
-                layOut(!!lead.imageUrl);
+                layOut(pool, false);
                 return block;
             }
 
@@ -6447,7 +6678,7 @@
                     const article = link.closest(".article");
                     const expand = article && article.querySelector(".article-expand");
                     if (expand && link.classList.contains("article-link")) {
-                        if (expand.textContent === "Read") expand.click();
+                        if (expand.getAttribute("aria-expanded") === "false") expand.click();
                         return;
                     }
                     const flagBtn = article && article.querySelector(".article-hover-flag");
