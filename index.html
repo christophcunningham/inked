@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.4.4" />
+        <meta name="inked-version" content="2.4.5" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -4206,7 +4206,9 @@
                     );
                     let res;
                     try {
-                        res = await fetch(API + encodeURIComponent(feed.url), {
+                        // Most sources' article text is never shown, so don't download it
+                        const text = FULL_TEXT_FEEDS.has(feed.id) ? "" : "&text=0";
+                        res = await fetch(API + encodeURIComponent(feed.url) + text, {
                             signal: controller.signal,
                         });
                     } finally {

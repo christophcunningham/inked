@@ -305,6 +305,10 @@ Feed requests to the Cloudflare Worker are not cached by the service worker — 
 
 **Updates:** because the app is served from the device first, the first open after you deploy a new version still shows the previous one, with a **Reload** prompt at the bottom. Reloading (or the next launch) picks up the new version.
 
+### Cloudflare cache
+
+The Worker lets Cloudflare reuse each publisher's feed for 5 minutes (`FEED_CACHE_SECONDS` in `inked-worker.js`), so a refresh doesn't wait on slow publishers when someone nearby refreshed recently. New stories can appear up to that much later. Errors aren't cached. The Worker also sends only the parts of an article the app uses: its first image and, for the `FULL_TEXT_FEEDS` sources, the start of its text.
+
 ---
 
 ## License
