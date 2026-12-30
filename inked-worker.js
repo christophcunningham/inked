@@ -1,8 +1,18 @@
+// How long Cloudflare may reuse a publisher's feed before asking for it again. This is
+// what keeps a refresh from waiting on the slowest publisher every time; it also means
+// a story can show up this much later.
+const FEED_CACHE_SECONDS = 300;
+
+// The app shows at most this much of an article's text (see extractText in index.html)
+const MAX_TEXT = 2000;
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
     const feedUrl = url.searchParams.get('url');
     const debug = url.searchParams.get('debug') === '1';
+    // The app sends text=0 for sources whose article text it doesn't show
+    const withText = url.searchParams.get('text') !== '0';
 
     if (!feedUrl) {
       return new Response(JSON.stringify({ error: 'Missing url parameter' }), {
@@ -18,11 +28,11 @@ export default {
           'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
           'Accept-Language': 'en-US,en;q=0.9',
-          'Cache-Control': 'no-cache',
         },
         cf: {
-          cacheEverything: false,
-          cacheTtl: 0,
+          cacheEverything: true,
+          // Only good responses: an outage or a block should clear as soon as it's over
+          cacheTtlByStatus: { '200-299': FEED_CACHE_SECONDS, '300-599': -1 },
         },
       });
     } catch (e) {
@@ -62,7 +72,7 @@ export default {
         const link    = bskyUrl || rawLink;
         const pubDate = tag(item, 'pubDate') || tag(item, 'dc:date');
         const content = tagNS(item, 'content:encoded') || tag(item, 'description');
-        if (title) items.push({ title, link, pubDate, content, ...mediaFields(item) });
+        if (title) items.push({ title, link, pubDate, ...trimContent(content, mediaFields(item), withText) });
       }
     } else if (useAtom && atomBlocks.length > 1) {
       // Atom feed
@@ -72,7 +82,7 @@ export default {
         const link    = attr(entry, 'link', 'href') || tagInner(entry, 'link');
         const pubDate = tag(entry, 'published') || tag(entry, 'updated');
         const content = tag(entry, 'content') || tag(entry, 'summary');
-        if (title) items.push({ title, link, pubDate, content, ...mediaFields(entry) });
+        if (title) items.push({ title, link, pubDate, ...trimContent(content, mediaFields(entry), withText) });
       }
     }
 
@@ -126,6 +136,35 @@ function tagInner(xml, tagName) {
 function attr(xml, tagName, attrName) {
   const m = xml.match(new RegExp(`<${tagName}[^>]*\\s${attrName}="([^"]*)"`, 'i'));
   return m ? m[1].trim() : '';
+}
+
+// Feeds can carry whole articles as HTML, but the app only uses the first image (when
+// the feed has no photo fields) and the start of the text. Sends just those, still as
+// HTML, so the app reads them the same way it reads a full article.
+function trimContent(content, media, withText) {
+  let html = '';
+  if (!media.enclosure && !media.media_content && !media.media_thumbnail) {
+    const img = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (img) html += img[0] + '>';
+  }
+  if (withText) {
+    const text = articleText(content);
+    if (text) html += `<p>${text}</p>`;
+  }
+  return html ? { content: html, ...media } : media;
+}
+
+// The same text extractText in index.html finds, cut to what the app shows. Entities
+// are left for the app to decode, so the cut is made on the decoded length.
+function articleText(html) {
+  const strip = (s) => s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const paragraphs = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map((m) => strip(m[1]))
+    .filter((t) => t.length > 20);
+  const text = paragraphs.length ? paragraphs.join(' ') : strip(html);
+  let end = MAX_TEXT + 50; // spare room, so an entity cut in half is never shown
+  while (end < text.length && decodeEntities(text.slice(0, end)).length < MAX_TEXT + 50) end += 250;
+  return text.slice(0, end);
 }
 
 // Photo fields for the Images tab. Only fields the feed actually has are included.
