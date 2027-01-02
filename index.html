@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <!-- Bump with every release: the "new version" banner shows only when this changes -->
-        <meta name="inked-version" content="2.4.6" />
+        <meta name="inked-version" content="2.4.7" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -4070,6 +4070,21 @@
 
             const MAX_PER_SOURCE = 50; // keeps the busiest outlets from crowding out the rest
 
+            // An outlet's section feeds can carry one story with a different tracking tag on
+            // each link (?mod=rss_usnews, ?mod=rss_worldnews), so those tags are left out.
+            // Other tags stay: on YouTube and Hacker News they say which story it is.
+            function storyId(sourceId, link) {
+                let key = link;
+                try {
+                    const u = new URL(link);
+                    [...u.searchParams.keys()].forEach((k) => {
+                        if (/^(mod$|utm_)/.test(k)) u.searchParams.delete(k);
+                    });
+                    key = u.href;
+                } catch (e) {}
+                return sourceId + "_" + key;
+            }
+
             // `arts` is sorted newest first
             function capPerSource(arts) {
                 const counts = {};
@@ -4108,10 +4123,16 @@
                     const raw = localStorage.getItem(CACHE_KEY);
                     if (!raw) return [];
                     const cutoff = Date.now() - MAX_AGE_MS;
+                    const seen = new Set(); // older versions saved some stories twice
                     return capPerSource(
                         JSON.parse(raw)
-                            .map((a) => ({ ...a, pubDate: new Date(a.pubDate) }))
-                            .filter((a) => a.pubDate >= cutoff && a.pubDate - Date.now() <= MAX_FUTURE_MS),
+                            .map((a) => ({
+                                ...a,
+                                id: a.link === "#" ? a.id : storyId(a.sourceId, a.link),
+                                pubDate: new Date(a.pubDate),
+                            }))
+                            .filter((a) => a.pubDate >= cutoff && a.pubDate - Date.now() <= MAX_FUTURE_MS)
+                            .filter((a) => !seen.has(a.id) && seen.add(a.id)),
                     );
                 } catch (e) {
                     return [];
@@ -4277,12 +4298,7 @@
                             if (link && link.includes("/promoted/")) return null;
 
                             return {
-                                id:
-                                    feed.id +
-                                    "_" +
-                                    (link ||
-                                        title ||
-                                        Math.random().toString(36)),
+                                id: storyId(feed.id, link || title),
                                 sourceId: feed.id,
                                 sourceName: feed.name,
                                 title,
@@ -4439,15 +4455,27 @@
                 const existingMap = new Map(articles.map((a) => [a.id, a]));
                 let added = [];
                 let newPhotos = false;
+                let newTitles = false;
                 raw.forEach((a) => {
-                    if (!existingMap.has(a.id)) {
+                    const old = existingMap.get(a.id);
+                    if (!old) {
                         existingMap.set(a.id, a);
                         added.push(a);
-                    } else if (a.imageUrl && a.imageUrl !== existingMap.get(a.id).imageUrl) {
-                        // Already saved, but without this photo
+                        return;
+                    }
+                    const otherFeed = a.link !== old.link; // same story, from another section
+                    // Already saved, but without this photo. Sections may each have their own,
+                    // so one from another section only fills a gap.
+                    if (a.imageUrl && (otherFeed ? !old.imageUrl : a.imageUrl !== old.imageUrl)) {
                         const { imageUrl, imageCaption, mediaCredit } = a;
-                        Object.assign(existingMap.get(a.id), { imageUrl, imageCaption, mediaCredit });
+                        Object.assign(old, { imageUrl, imageCaption, mediaCredit });
                         newPhotos = true;
+                        cacheDirty = true;
+                    }
+                    // Some sections give a whole sentence in place of the headline
+                    if (otherFeed && a.title.length < old.title.length) {
+                        old.title = a.title;
+                        newTitles = true;
                         cacheDirty = true;
                     }
                 });
@@ -4460,7 +4488,7 @@
                 );
                 const keptIds = new Set(kept.map((a) => a.id));
                 added = added.filter((a) => keptIds.has(a.id));
-                if (!added.length && !newPhotos && !firstPaint) return;
+                if (!added.length && !newPhotos && !newTitles && !firstPaint) return;
                 articles = kept;
                 cacheDirty = true;
 
@@ -5903,9 +5931,12 @@
                 return [...scores.keys()].filter((a) => a !== article && scores.get(a) >= enough);
             }
 
-            // The story most other outlets are also covering, then one with a photo, then
-            // the newest. `led` holds what earlier leads covered, so one event isn't the
-            // large headline twice.
+            // An outlet that hasn't had one of the last few large headlines, or failing that
+            // the one that had it longest ago. Among those, the story most other outlets are
+            // also covering, then one with a photo, then the newest. `led` holds what earlier
+            // leads covered, so one event isn't the large headline twice, and their outlets.
+            const LEAD_GAP = 5; // large headlines before an outlet may have another
+            const newLed = () => ({ ids: new Set(), sources: [] }); // sources: latest first
             const LONG_HEADLINE = 95; // characters; whole social posts make poor leads
             function pickLead(stories, led) {
                 let best = null;
@@ -5913,13 +5944,16 @@
                     const related = sameStory(a);
                     const outlets = new Set(related.map((r) => r.sourceId));
                     outlets.delete(a.sourceId);
+                    const ago = led.sources.indexOf(a.sourceId); // 0: had the last one
                     const score =
-                        (led.has(a.id) ? 0 : outlets.size) +
+                        (led.ids.has(a.id) ? 0 : outlets.size) +
                         (a.imageUrl ? 0.5 : 0) -
-                        (a.title.length > LONG_HEADLINE ? 100 : 0);
+                        (ago >= 0 ? (LEAD_GAP - ago) * 1000 : 0) -
+                        (a.title.length > LONG_HEADLINE ? 10000 : 0);
                     if (!best || score > best.score) best = { a, score, related };
                 });
-                [best.a, ...best.related].forEach((r) => led.add(r.id));
+                [best.a, ...best.related].forEach((r) => led.ids.add(r.id));
+                led.sources = [best.a.sourceId, ...led.sources].slice(0, LEAD_GAP);
                 return best.a;
             }
 
@@ -5985,7 +6019,7 @@
             let laidOutWidth = 0;
 
             function renderStylized(list, visible) {
-                const led = new Set();
+                const led = newLed();
                 const showSource = activeFilter === null;
                 const grouped = feedStyle.grouped && showSource && !themeFilter;
                 const parts = grouped
